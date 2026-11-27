@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="img/logo-s.png">
+<title>La Cinquedea DD</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+SC:wght@600;700&display=swap">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
+<style>
+/* Layout: a rulebook read page by page. Desktop: top bar + quick-info menu, collapsible contents rail, one page at a time with a pager. Phone: full-width page, scrollable quick menu, bottom tab bar, contents as a sheet, swipe between pages. */
+:root{
+  --bg:#ece0c4; --paper:#f6eedb; --sunk:#e3d4b2; --ink:#2b1d12; --muted:#6b5236;
+  --red:#8a1a12; --red-ink:#fff4e4; --gold:#b48a3c; --line:#c9b088; --shadow:rgba(60,35,10,.18);
+  --go:#3f6b2a; --warn:#a37a0e; --stop:#9c1c14; --neutral:#5a3b1c;
+  --display:'Grenze Gotisch',Georgia,serif;
+  --body:'EB Garamond',Garamond,'Times New Roman',serif;
+  --label:'Cormorant SC','EB Garamond',Georgia,serif;
+  --fs:1.0625rem; --rail:300px; --topbar:56px; --quick:42px; --tabbar:64px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15100b; --paper:#1f1710; --sunk:#2a2016; --ink:#ecdfc6; --muted:#b59d78;
+  --red:#d65a45; --red-ink:#1a0f0a; --gold:#d1a85a; --line:#4a3826; --shadow:rgba(0,0,0,.45);
+  --go:#7fb05f; --warn:#d9ad3c; --stop:#e0644f; --neutral:#b58b5a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15100b; --paper:#1f1710; --sunk:#2a2016; --ink:#ecdfc6; --muted:#b59d78;
+  --red:#d65a45; --red-ink:#1a0f0a; --gold:#d1a85a; --line:#4a3826; --shadow:rgba(0,0,0,.45);
+  --go:#7fb05f; --warn:#d9ad3c; --stop:#e0644f; --neutral:#b58b5a; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:var(--fs);line-height:1.55;
+  background-image:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--paper) 70%,transparent),transparent 60%),radial-gradient(ellipse at 90% 100%,color-mix(in srgb,var(--sunk) 60%,transparent),transparent 55%);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--paper)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:2px}
+.eyebrow{font-family:var(--label);font-weight:700;letter-spacing:.16em;text-transform:lowercase;font-size:.85rem;color:var(--gold)}
+button{font:inherit;color:inherit}
+
+/* header: top bar + quick menu */
+.head{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 2px 10px var(--shadow)}
+.top{height:var(--topbar);display:flex;align-items:center;gap:8px;
+  padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.quick{height:var(--quick);display:flex;align-items:stretch;gap:2px;overflow-x:auto;scrollbar-width:none;background:var(--red);
+  padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.quick::-webkit-scrollbar{display:none}
+.quick a{flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;color:var(--red-ink);font-family:var(--label);font-weight:700;letter-spacing:.05em;font-size:.98rem;white-space:nowrap;border-bottom:3px solid transparent}
+.quick a:hover{background:color-mix(in srgb,var(--red-ink) 12%,transparent)}
+.quick a.on{border-bottom-color:var(--gold);background:color-mix(in srgb,var(--red-ink) 14%,transparent)}
+.quick .q-dot{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.ib{appearance:none;border:1px solid transparent;background:none;min-width:42px;height:42px;border-radius:8px;display:grid;place-items:center;cursor:pointer;flex:none;padding:0 8px}
+.ib:hover{border-color:var(--line);background:var(--sunk)}
+.ib svg{width:22px;height:22px}
+.brand{font-family:var(--display);font-weight:700;color:var(--red);font-size:1.45rem;text-decoration:none;line-height:1;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:8px}
+.logo-s{width:34px;height:34px;flex:none}
+.logo{display:block;width:min(150px,40vw);height:auto;margin:0 auto;filter:drop-shadow(0 3px 8px var(--shadow))}
+.hero-b > p{text-align:center}
+.crumb{min-width:0;flex:1;font-family:var(--label);font-weight:700;color:var(--muted);font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:10px;border-left:1px solid var(--line);margin-left:4px}
+.crumb:empty{border:0}
+.txt{font-family:var(--label);font-weight:700;font-size:.95rem;letter-spacing:.04em}
+.fsz{display:flex;gap:2px}
+
+/* rail (contents) */
+.ng{margin:10px 0 4px}
+.ng summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;border-bottom:1px solid var(--line);padding:2px 0}
+.ng summary::-webkit-details-marker{display:none}
+.ng summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 8px 4px auto;transition:transform .2s}
+.ng:not([open]) summary::after{transform:rotate(-45deg);margin-bottom:0}
+.n1{display:flex;gap:8px;align-items:baseline;font-family:var(--display);font-weight:700;color:var(--red);font-size:1.2rem;text-decoration:none;padding:4px 6px}
+.ng ol{list-style:none;margin:4px 0 0;padding:0}
+.ng li a{display:flex;gap:8px;text-decoration:none;padding:6px;border-radius:6px;line-height:1.3;font-size:.98rem}
+.ng li a span{font-family:var(--label);font-weight:700;color:var(--muted);min-width:2.4em;flex:none}
+.ng li a:hover{background:var(--sunk)}
+.ng a.on,.rail-link.on{background:var(--red);color:var(--red-ink);border-radius:6px}
+.ng a.on span{color:inherit}
+.rail-extra{margin-top:18px;display:grid;gap:10px}
+.rail-link{display:flex;align-items:center;gap:8px;text-decoration:none;font-family:var(--label);font-weight:700;color:var(--red);padding:6px}
+.credit{font-family:var(--label);font-weight:700;letter-spacing:.08em;color:var(--muted);font-size:.9rem;text-align:center}
+.credit a{color:var(--red)}
+
+/* page content */
+main{min-width:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.col{max-width:46rem;margin:0 auto}
+.page{animation:in .25s ease}
+@keyframes in{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ph-h{font-family:var(--display);font-weight:700;color:var(--red);font-size:clamp(1.7rem,4vw,2.3rem);line-height:1.1;margin:4px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--line);text-wrap:balance}
+.ph-h .num{font-family:var(--label);font-size:.55em;color:var(--muted);margin-right:6px;vertical-align:.25em}
+.sub3{margin-top:28px}
+.sh{font-family:var(--display);font-weight:700;color:var(--red);font-size:1.4rem;line-height:1.15;margin:0 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line);text-wrap:balance}
+.sh .num{font-family:var(--label);font-size:.8em;color:var(--muted);margin-right:6px}
+.flash{animation:flash 1.6s ease}
+@keyframes flash{0%{background:color-mix(in srgb,var(--gold) 30%,transparent)}100%{background:transparent}}
+p{margin:0 0 .8em}
+.page p{hyphens:auto}
+ul{margin:0 0 1em;padding-left:1.2em}
+li{margin:.3em 0;padding-left:.2em}
+.page ul li::marker{content:"◆  ";color:var(--red);font-size:.75em}
+.caps{font-variant:small-caps;font-weight:600;letter-spacing:.04em;font-size:1.08em}
+a.xref{text-decoration:none;border-bottom:1px dotted var(--red);color:inherit}
+a.xref:hover{color:var(--red)}
+.page a[target]{color:var(--red);word-break:break-word}
+.ph{margin:4px 0 16px;border:1px solid var(--line);padding:4px;background:var(--paper);box-shadow:0 3px 12px var(--shadow)}
+.ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;max-width:100%}
+.sub{font-family:var(--label);font-weight:700;color:var(--red);font-size:1.2rem;margin:22px 0 8px}
+.soon,.note,.mission{border:1px solid var(--line);outline:1px solid var(--line);outline-offset:-5px;background:var(--paper);padding:14px 18px;margin:8px 0 14px}
+.soon{text-align:center;font-style:italic}
+.soon p,.note p{margin:4px 0 0}
+.note{border-color:var(--red);outline-color:color-mix(in srgb,var(--red) 50%,transparent)}
+.note .eyebrow{color:var(--red)}
+.mission{background:var(--sunk)}
+.m-h{font-family:var(--display);font-weight:700;color:var(--red);font-size:1.3rem;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.code{font-family:var(--label);font-size:.95rem;background:var(--neutral);color:var(--paper);padding:1px 8px;border-radius:2px}
+.lab .lk{font-family:var(--label);font-weight:700;color:var(--muted);margin-right:6px}
+.row{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0;border-bottom:1px dotted var(--line)}
+.rk{font-family:var(--label);font-weight:700;color:var(--red);min-width:9rem}
+.rv{min-width:0}
+.faction{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--fc,var(--red));padding:10px 14px;margin-bottom:10px}
+.faction.tilea{--fc:#b0472b}.faction.imperium{--fc:#c9a227}.faction.bretonia{--fc:#3b5aa8}.faction.kislev{--fc:#5f8fa8}.faction.norska{--fc:#4c5b3c}
+.f-n{font-family:var(--display);font-weight:700;font-size:1.35rem;color:var(--red);line-height:1.1}
+.f-u{font-style:italic;margin:2px 0 6px}
+.faction dl{margin:0;display:flex;flex-wrap:wrap;gap:4px 22px}
+.faction dt{display:inline;font-family:var(--label);font-weight:700;color:var(--muted);margin-right:6px}
+.faction dd{display:inline;margin:0}
+.role{padding:8px 0 8px 14px;border-left:2px solid var(--gold);margin:0 0 10px}
+.role p{margin:2px 0 0}
+.laws{display:grid;gap:8px;margin:6px 0 10px}
+.law{margin:0;text-align:center;font-family:var(--display);font-weight:500;font-size:1.35rem;color:var(--red);background:var(--paper);border:1px solid var(--line);padding:10px 12px}
+.words{display:grid;gap:10px}
+.word{background:var(--paper);border:1px solid var(--line);padding:10px 14px}
+.w-k{display:inline-block;font-family:var(--label);font-weight:700;letter-spacing:.08em;color:#fff7e8;background:var(--wc);padding:2px 10px;border-radius:2px;margin-bottom:4px}
+.word.go{--wc:var(--go)}.word.warn{--wc:var(--warn)}.word.stop{--wc:var(--stop)}.word.neutral{--wc:var(--neutral)}
+.word p{margin:2px 0 0}
+.smoke{background:var(--paper);border:1px solid var(--line);padding:10px 14px;margin:0 0 10px}
+.s-h{font-family:var(--label);font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.dot{width:16px;height:16px;border-radius:50%;border:1px solid var(--muted);flex:none}
+.smoke.bialy .dot{background:#f3efe6}.smoke.czarny .dot{background:#1d1a17}.smoke.czerwony .dot{background:#b3231a}
+.smoke p{margin:0}
+.map{margin:4px 0 6px}
+.map a{display:block;border:1px solid var(--line);padding:4px;background:#fff}
+.map img{display:block;width:100%;height:auto}
+.map figcaption{font-style:italic;color:var(--muted);font-size:.9rem;margin-top:4px}
+
+/* chapter page */
+.opener{position:relative;border-radius:4px;overflow:hidden;background:#1a120b;box-shadow:0 6px 24px var(--shadow)}
+.opener img{display:block;width:100%;aspect-ratio:16/9;max-width:100%;object-fit:cover}
+.op-t{position:absolute;inset:auto 0 0 0;padding:40px 20px 16px;text-align:center;color:#f6e8c8;background:linear-gradient(transparent,rgba(90,14,9,.92) 55%)}
+.op-t .eyebrow{color:#e4c47a}
+.ch-h{font-family:var(--display);font-weight:700;font-size:clamp(2rem,6vw,3rem);margin:0;line-height:1}
+.ch-h span{color:#e4c47a}
+.op-t p{margin:6px auto 0;max-width:32rem;font-style:italic;font-size:1rem;color:#efdcb6}
+.ch-list{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+.ch-list a{display:flex;gap:10px;align-items:baseline;text-decoration:none;background:var(--paper);border:1px solid var(--line);padding:10px 14px;height:100%}
+.ch-list a:hover{border-color:var(--red)}
+.ch-list span{font-family:var(--label);font-weight:700;color:var(--red);min-width:2.4em}
+
+/* home */
+.hero{display:grid;background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:hidden;box-shadow:0 6px 24px var(--shadow)}
+.hero-img{position:relative;aspect-ratio:4/3;max-width:100%;background:#1a120b}
+.hero-img img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.hero-img::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(transparent,rgba(70,10,6,.88))}
+.hero-t{position:absolute;z-index:1;left:0;right:0;bottom:0;padding:18px 20px;color:#f6e8c8;text-align:center}
+.hero-t .la{font-family:var(--label);letter-spacing:.4em;font-size:1rem;color:#e4c47a}
+.hero-t h1{font-family:var(--display);font-weight:700;font-size:clamp(2.6rem,9vw,4.2rem);line-height:.95;margin:2px 0 6px;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.hero-t .ed{font-family:var(--label);font-weight:700;letter-spacing:.18em;font-size:.9rem;color:#e4c47a}
+.hero-b{padding:16px 20px 18px;display:grid;gap:12px;align-content:center}
+.beta{border:1px solid var(--line);outline:1px solid var(--line);outline-offset:-5px;background:var(--sunk);padding:12px 16px;text-align:center}
+.beta .eyebrow{color:var(--red)}
+.beta p{margin:4px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:1px solid var(--red);color:var(--red);border-radius:999px;padding:9px 16px;font-family:var(--label);font-weight:700;background:none;cursor:pointer}
+.btn.solid{background:var(--red);color:var(--red-ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.block-h{font-family:var(--display);font-weight:700;color:var(--red);font-size:1.6rem;margin:30px 0 10px}
+.facts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));margin-top:16px}
+.fact{background:var(--paper);border:1px solid var(--line);padding:10px 14px}
+.fact small{display:block;font-family:var(--label);font-weight:700;color:var(--muted);letter-spacing:.06em}
+.fact b{font-weight:600}
+.books{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+.book{display:grid;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.book img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.book div{padding:10px 14px 14px}
+.book b{display:block;font-family:var(--display);font-size:1.35rem;color:var(--red);line-height:1.1;margin:2px 0 4px}
+.book p{margin:0;color:var(--muted);font-size:.95rem;line-height:1.4}
+.cheat{background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.cheat table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cheat td{padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
+.cheat tr:first-child td{border-top:0}
+.cheat td:first-child{width:38%;font-family:var(--label);font-weight:700;color:var(--muted)}
+.cheat td b{color:var(--red)}
+.cheat .more{display:block;text-align:right;padding:10px 14px;border-top:1px solid var(--line);font-family:var(--label);font-weight:700;color:var(--red);text-decoration:none;background:var(--sunk)}
+
+/* pager */
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:36px;padding-top:16px;border-top:2px solid var(--line)}
+.pager:empty{display:none}
+.pager a{display:grid;gap:2px;text-decoration:none;background:var(--paper);border:1px solid var(--line);padding:10px 14px;border-radius:4px;min-width:0}
+.pager a:hover{border-color:var(--red)}
+.pager a.next{text-align:right;grid-column:2}
+.pager small{font-family:var(--label);font-weight:700;color:var(--muted);letter-spacing:.06em}
+.pager b{font-weight:600;color:var(--red);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== desktop version ===== */
+.v-desk .shell{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);transition:grid-template-columns .25s ease}
+.v-desk.collapsed .shell{grid-template-columns:0 minmax(0,1fr)}
+.v-desk .rail{position:sticky;top:calc(var(--topbar) + var(--quick) + env(safe-area-inset-top,0px));height:calc(100vh - var(--topbar) - var(--quick) - env(safe-area-inset-top,0px));overflow:auto;border-right:1px solid var(--line);padding:10px 14px 30px max(14px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--paper) 55%,transparent)}
+.v-desk.collapsed .rail{visibility:hidden;padding:0;border:0;overflow:hidden}
+.v-desk main{padding-block:28px 60px}
+.v-desk .quick{justify-content:center}
+.v-desk .hero{grid-template-columns:1fr 1fr}
+.v-desk .hero-img{aspect-ratio:auto;min-height:100%}
+.v-desk .tabbar,.v-desk .sheet-h,.v-desk .only-mob{display:none!important}
+.keys{text-align:center;color:var(--muted);font-style:italic;font-size:.9rem;margin-top:10px}
+
+/* ===== phone version ===== */
+.v-mob{--topbar:52px;--quick:40px}
+.v-mob .only-desk,.v-mob .keys{display:none!important}
+.v-mob .brand{font-size:1.3rem}
+.v-mob .quick{display:none}
+.v-desk .to-desk{display:none!important}
+.to-desk{display:flex!important;align-items:center;gap:5px;border-color:var(--line)!important;margin-left:auto;font-size:.85rem}
+.to-desk svg{width:18px;height:18px}
+.v-mob main{padding-block:14px calc(var(--tabbar) + env(safe-area-inset-bottom,0px) + 24px)}
+.v-mob .rail{position:static;background:none;padding:0;overflow:visible}
+.v-mob .sheet-h,.v-mob .rail > .rail-link{display:none!important}
+.v-mob .sheet-h{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--paper);padding:calc(env(safe-area-inset-top,0px) + 12px) 0 8px;z-index:1;border-bottom:1px solid var(--line)}
+.v-mob .sheet-h b{font-family:var(--display);color:var(--red);font-size:1.6rem}
+.v-mob .ng li a{padding:10px 8px;font-size:1.05rem}
+.v-mob .n1{font-size:1.35rem;padding:8px 6px}
+.v-mob .ph-h{font-size:1.8rem}
+.v-mob .ch-list{grid-template-columns:1fr}
+.v-mob .ch-list a{padding:12px 14px}
+.v-mob .pager b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.v-mob .hero{border-radius:0;margin:-14px calc(-1 * max(16px,env(safe-area-inset-left,0px))) 0;border-left:0;border-right:0}
+.v-mob .opener{border-radius:0;margin:-14px calc(-1 * max(16px,env(safe-area-inset-left,0px))) 0}
+.tabbar{position:fixed;z-index:50;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -2px 12px var(--shadow);
+  padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);height:calc(var(--tabbar) + env(safe-area-inset-bottom,0px))}
+.tab{appearance:none;border:0;background:none;display:grid;place-items:center;align-content:center;gap:2px;text-decoration:none;cursor:pointer;color:var(--muted);font-family:var(--label);font-weight:700;font-size:.8rem;letter-spacing:.04em}
+.tab svg{width:24px;height:24px}
+.tab.on{color:var(--red)}
+.tab:disabled{opacity:.35}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<div class="head">
+  <header class="top">
+    <button class="ib only-desk" id="railToggle" type="button" aria-label="Zwiń lub rozwiń menu boczne" aria-expanded="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    <a class="brand" href="#start"><img class="logo-s" src="img/logo-s.png" alt="">La Cinquedea</a>
+    <span class="crumb" id="crumb"></span>
+    <div class="fsz only-desk" role="group" aria-label="Rozmiar tekstu">
+      <button class="ib txt" data-fs="-1" type="button" aria-label="Mniejszy tekst">A−</button>
+      <button class="ib txt" data-fs="1" type="button" aria-label="Większy tekst">A+</button>
+    </div>
+    <button class="ib txt only-desk" data-ver="mob" type="button">Wersja na telefon</button>
+    <button class="ib txt only-mob to-desk" data-ver="desk" type="button" aria-label="Przejdź na wersję na komputer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>Komputer</span></button>
+  </header>
+  <nav class="quick" id="quick" aria-label="Najważniejsze informacje">
+    <a href="#sciagawka"><span class="q-dot"></span>Ściągawka bojowa</a>
+    <a href="#s-3-2">Słowa bezpieczeństwa</a>
+    <a href="#s-3-1">Najważniejsze zasady</a>
+    <a href="#s-3-5">Punkty życia</a>
+    <a href="#s-1-14">Stronnictwa</a>
+    <a href="#s-1-15">Mapa</a>
+    <a href="#s-1-16">Harmonogram</a>
+    <a href="#s-3-8">Broń</a>
+  </nav>
+</div>
+
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Spis treści">
+    <div class="sheet-h"><b>Spis treści</b>
+      <button class="ib" id="sheetClose" type="button" aria-label="Zamknij spis treści"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <a class="rail-link" href="#start">Strona startowa</a>
+    <a class="rail-link" href="#sciagawka">Ściągawka bojowa</a>
+    <details class="ng" open data-ch="1"><summary><a class="n1" href="#k-1"><span>1</span>Logistyka</a></summary><ol><li><a href="#s-1-1"><span>1.1</span>Cel sekcji logistycznej</a></li><li><a href="#s-1-2"><span>1.2</span>Zaplecze sanitarne</a></li><li><a href="#s-1-3"><span>1.3</span>Drewno opałowe</a></li><li><a href="#s-1-4"><span>1.4</span>Woda</a></li><li><a href="#s-1-5"><span>1.5</span>Prysznice</a></li><li><a href="#s-1-6"><span>1.6</span>Parking</a></li><li><a href="#s-1-7"><span>1.7</span>Warunki pogodowe</a></li><li><a href="#s-1-8"><span>1.8</span>Siano</a></li><li><a href="#s-1-9"><span>1.9</span>Zaplecze medyczne</a></li><li><a href="#s-1-10"><span>1.10</span>Infrastruktura obozowa</a></li><li><a href="#s-1-11"><span>1.11</span>Lokalizacja</a></li><li><a href="#s-1-12"><span>1.12</span>Bezpieczeństwo pożarowe</a></li><li><a href="#s-1-13"><span>1.13</span>Lista organizatorów</a></li><li><a href="#s-1-14"><span>1.14</span>Stronnictwa i MG</a></li><li><a href="#s-1-15"><span>1.15</span>Mapa terenu</a></li><li><a href="#s-1-16"><span>1.16</span>Harmonogram gry</a></li></ol></details><details class="ng" open data-ch="2"><summary><a class="n1" href="#k-2"><span>2</span>Fabuła</a></summary><ol><li><a href="#s-2-1"><span>2.1</span>Ogólne założenia fabularne</a></li><li><a href="#s-2-2"><span>2.2</span>Struktura gry</a></li><li><a href="#s-2-3"><span>2.3</span>Mistrzowie Gry (MG)</a></li><li><a href="#s-2-4"><span>2.4</span>Oznaczenie MG lub arbitra</a></li><li><a href="#s-2-5"><span>2.5</span>Fabuła tworzona we współpracy z oddziałami</a></li><li><a href="#s-2-6"><span>2.6</span>Giełda Wątków</a></li><li><a href="#s-2-7"><span>2.7</span>Przebieg gry i misje</a></li><li><a href="#s-2-8"><span>2.8</span>Cele stronnictw i punkty zwycięstwa</a></li><li><a href="#s-2-9"><span>2.9</span>Rywalizujące stronnictwa</a></li><li><a href="#s-2-10"><span>2.10</span>Zasoby Uniwersalne</a></li><li><a href="#s-2-11"><span>2.11</span>Zasoby Specjalne</a></li><li><a href="#s-2-12"><span>2.12</span>Przedmioty Fabularne</a></li><li><a href="#s-2-13"><span>2.13</span>Handel</a></li><li><a href="#s-2-14"><span>2.14</span>Kradzież i rabunek</a></li><li><a href="#s-2-15"><span>2.15</span>Postacie Specjalne</a></li><li><a href="#s-2-16"><span>2.16</span>Medycy</a></li><li><a href="#s-2-17"><span>2.17</span>Noc</a></li><li><a href="#s-2-18"><span>2.18</span>Wynik gry</a></li></ol></details><details class="ng" open data-ch="3"><summary><a class="n1" href="#k-3"><span>3</span>Walka i bezpieczeństwo</a></summary><ol><li><a href="#s-3-1"><span>3.1</span>Najważniejsze zasady</a></li><li><a href="#s-3-2"><span>3.2</span>Słowa oraz znaki bezpieczeństwa i sterowania grą</a></li><li><a href="#s-3-3"><span>3.3</span>Pirotechnika</a></li><li><a href="#s-3-4"><span>3.4</span>Ogólne zasady walki</a></li><li><a href="#s-3-5"><span>3.5</span>Mechaniczne zasady walki</a></li><li><a href="#s-3-6"><span>3.6</span>Leczenie w obozie</a></li><li><a href="#s-3-7"><span>3.7</span>Jeńcy</a></li><li><a href="#s-3-8"><span>3.8</span>Broń dopuszczona do gry</a></li></ol></details>
+    <div class="rail-extra">
+      <div class="fsz only-mob" role="group" aria-label="Rozmiar tekstu" style="justify-content:center">
+        <button class="ib txt" data-fs="-1" type="button">A− mniejszy tekst</button>
+        <button class="ib txt" data-fs="1" type="button">A+ większy tekst</button>
+      </div>
+      <button class="btn only-mob" data-ver="desk" type="button" style="justify-self:center">Wersja na komputer</button>
+      <p class="credit">Fotografie: <a href="https://www.facebook.com/ByBujka/" target="_blank" rel="noopener">ByBujka</a></p>
+    </div>
+  </nav>
+
+  <main>
+    <div class="col" id="pages">
+      <article class="page" id="start" data-title="Strona startowa">
+        <section class="hero">
+          <div class="hero-img"><img src="img/15.jpg" alt="Uczestniczka larpa La Cinquedea w tileańskim stroju">
+            <div class="hero-t"><div class="la">larp terenowy</div><h1>La Cinquedea</h1><div class="ed">design document · 2026/2027</div></div></div>
+          <div class="hero-b">
+            <img class="logo" src="img/logo.png" alt="Logo larpa Cinquedea 2027">
+            <p>Pięć stronnictw, cztery dni gry i zasady, które musisz znać przed wyjściem w teren.</p>
+            <div class="beta"><span class="eyebrow">Wersja beta</span><p>Ten dokument zostanie zaktualizowany na początku 2027 roku. W aktualizacji pojawią się szczegółowe informacje o rozstawieniu obozów i misjach.</p></div>
+            <div class="btns"><a class="btn solid" href="#k-1">Zacznij czytać</a><a class="btn" href="La%20Cinquedea%20-%20Design%20Document%202026-2027.pdf" target="_blank" rel="noopener">Pobierz PDF</a><a class="btn" id="resume" href="#start" hidden>Wróć do: <span id="resumeT"></span></a></div>
+          </div>
+        </section>
+
+        <div class="facts">
+          <a class="fact" href="#s-1-11" style="text-decoration:none"><small>Miejsce</small><b>Kamieniołom Sigma-Stone, Niegowonice</b></a>
+          <a class="fact" href="#s-1-14" style="text-decoration:none"><small>Stronnictwa</small><b>Tilea, Imperium, Bretonia, Kislev, Norska</b></a>
+          <a class="fact" href="#s-2-7" style="text-decoration:none"><small>Wyjścia bojowe</small><b>5 w trakcie gry, 2 × 3 h dziennie</b></a>
+          <a class="fact" href="#s-3-2" style="text-decoration:none"><small>Słowo stop</small><b>„Red” zatrzymuje grę</b></a>
+        </div>
+
+        <h2 class="block-h">Księgi</h2>
+        <div class="books">
+          <a class="book" href="#k-1"><img src="img/1255.jpg" alt="" loading="lazy"><div><span class="eyebrow">Księga pierwsza</span><b>Logistyka</b><p>Teren, obozy, woda, drewno, mapa i ludzie.</p></div></a>
+          <a class="book" href="#k-2"><img src="img/9.jpg" alt="" loading="lazy"><div><span class="eyebrow">Księga druga</span><b>Fabuła</b><p>Stronnictwa, misje, zasoby i postacie specjalne.</p></div></a>
+          <a class="book" href="#k-3"><img src="img/1206.jpg" alt="" loading="lazy"><div><span class="eyebrow">Księga trzecia</span><b>Walka i bezpieczeństwo</b><p>Słowa bezpieczeństwa, punkty życia i broń.</p></div></a>
+        </div>
+        <p class="credit" style="margin-top:28px">Fotografie: <a href="https://www.facebook.com/ByBujka/" target="_blank" rel="noopener">ByBujka · facebook.com/ByBujka</a></p>
+      </article>
+
+      <article class="page" id="sciagawka" data-title="Ściągawka bojowa" hidden>
+        <h2 class="ph-h">Ściągawka bojowa</h2>
+        <p>Najważniejsze liczby z zasad walki w jednym miejscu. W razie wątpliwości obowiązuje pełna treść punktu 3.5.</p>
+        <div class="cheat">
+          <table>
+            <tr><td>Punkty życia</td><td><b>1 PŻ</b>, z hełmem <b>+1 PŻ</b></td></tr>
+            <tr><td>Pancerz</td><td>Przeszywka lub skóra <b>2 PP</b>, stal <b>4 PP</b>. Nie kumulują się.</td></tr>
+            <tr><td>Trafienie</td><td>Wręcz i rzutki <b>−1</b>, łuk i kusza <b>−2</b> PŻ lub PP</td></tr>
+            <tr><td>Broń palna</td><td>Ignoruje PP, zabiera <b>1 PŻ</b>. Nie ignoruje tarcz.</td></tr>
+            <tr><td>Dym i kartacz</td><td><b>−1 PŻ</b>, ignorują zbroję i tarcze</td></tr>
+            <tr><td>Granat, kula armatnia</td><td>Natychmiastowa eliminacja. Kula: minimum <b>5 m</b>.</td></tr>
+            <tr><td>Amunicja</td><td>Do <b>9</b> strzał lub bełtów, z kołczanem do <b>12</b></td></tr>
+            <tr><td>Leczenie</td><td><b>15 min</b> w obozie</td></tr>
+          </table>
+          <a class="more" href="#s-3-5">Pełne zasady w 3.5 →</a>
+        </div>
+      </article>
+
+      <article class="page" id="spis" data-title="Spis treści" hidden>
+        <h2 class="ph-h">Spis treści</h2>
+        <div id="spisHost"></div>
+      </article>
+
+      <article class="page chap" id="k-1" data-ch="1" data-num="1" data-title="Logistyka" hidden><header class="opener"><img src="img/1255.jpg" alt="" loading="lazy" style="object-position:50% 55%"><div class="op-t"><span class="eyebrow">Księga pierwsza</span><h2 class="ch-h"><span>1</span> Logistyka</h2><p>Teren, obozy, woda, drewno, mapa i ludzie, którzy za tym stoją.</p></div></header><ol class="ch-list"><li><a href="#s-1-1"><span>1.1</span>Cel sekcji logistycznej</a></li><li><a href="#s-1-2"><span>1.2</span>Zaplecze sanitarne</a></li><li><a href="#s-1-3"><span>1.3</span>Drewno opałowe</a></li><li><a href="#s-1-4"><span>1.4</span>Woda</a></li><li><a href="#s-1-5"><span>1.5</span>Prysznice</a></li><li><a href="#s-1-6"><span>1.6</span>Parking</a></li><li><a href="#s-1-7"><span>1.7</span>Warunki pogodowe</a></li><li><a href="#s-1-8"><span>1.8</span>Siano</a></li><li><a href="#s-1-9"><span>1.9</span>Zaplecze medyczne</a></li><li><a href="#s-1-10"><span>1.10</span>Infrastruktura obozowa</a></li><li><a href="#s-1-11"><span>1.11</span>Lokalizacja</a></li><li><a href="#s-1-12"><span>1.12</span>Bezpieczeństwo pożarowe</a></li><li><a href="#s-1-13"><span>1.13</span>Lista organizatorów</a></li><li><a href="#s-1-14"><span>1.14</span>Stronnictwa i MG</a></li><li><a href="#s-1-15"><span>1.15</span>Mapa terenu</a></li><li><a href="#s-1-16"><span>1.16</span>Harmonogram gry</a></li></ol></article>
+<article class="page" id="s-1-1" data-ch="1" data-num="1.1" data-title="Cel sekcji logistycznej" hidden><h2 class="ph-h"><span class="num">1.1</span> Cel sekcji logistycznej</h2>
+<p>Celem zespołu logistycznego jest zapewnienie uczestnikom podstawowej infrastruktury obozowej oraz zaplecza technicznego, umożliwiającego bezpieczne i komfortowe funkcjonowanie podczas trwania wydarzenia.</p>
+</article>
+<article class="page" id="s-1-2" data-ch="1" data-num="1.2" data-title="Zaplecze sanitarne" hidden><h2 class="ph-h"><span class="num">1.2</span> Zaplecze sanitarne</h2>
+<p>Na terenie wydarzenia zostaną zapewnione toalety typu Toi-Toi, rozmieszczone w dostępnych punktach obozowych.</p>
+</article>
+<article class="page" id="s-1-3" data-ch="1" data-num="1.3" data-title="Drewno opałowe" hidden><h2 class="ph-h"><span class="num">1.3</span> Drewno opałowe</h2>
+<p>Każdy obóz otrzyma przydział drewna opałowego. Szczegóły dotyczące ilości oraz dystrybucji zostaną przekazane bliżej terminu wydarzenia.</p>
+</article>
+<article class="page" id="s-1-4" data-ch="1" data-num="1.4" data-title="Woda" hidden><h2 class="ph-h"><span class="num">1.4</span> Woda</h2>
+<ul>
+<li>Woda pitna – będzie dostępna dla uczestników.</li>
+<li>Woda techniczna – będzie zapewniona do celów gospodarczych i obozowych.</li>
+</ul>
+</article>
+<article class="page" id="s-1-5" data-ch="1" data-num="1.5" data-title="Prysznice" hidden><h2 class="ph-h"><span class="num">1.5</span> Prysznice</h2>
+<p>Decyzja dotycząca dostępności pryszniców jest jeszcze w toku. Opcja ta pozostaje in progress i zostanie potwierdzona lub odrzucona na późniejszym etapie przygotowań.</p>
+</article>
+<article class="page" id="s-1-6" data-ch="1" data-num="1.6" data-title="Parking" hidden><h2 class="ph-h"><span class="num">1.6</span> Parking</h2>
+<p>Parking dla uczestników będzie zapewniony w bezpośredniej bliskości terenu gry lub w niewielkim oddaleniu, jednak zawsze w sąsiedztwie obozowiska.</p>
+<p>Dokładna lokalizacja zostanie wskazana na mapie wydarzenia.</p>
+</article>
+<article class="page" id="s-1-7" data-ch="1" data-num="1.7" data-title="Warunki pogodowe" hidden><h2 class="ph-h"><span class="num">1.7</span> Warunki pogodowe</h2>
+<p>W przypadku niekorzystnych warunków atmosferycznych (np. deszczu) zespół logistyczny przewiduje wsparcie i rozwiązania mające na celu ograniczenie niedogodności dla uczestników, zarówno we własnym zakresie, jak i dzięki pomocy OSP.</p>
+</article>
+<article class="page" id="s-1-8" data-ch="1" data-num="1.8" data-title="Siano" hidden><h2 class="ph-h"><span class="num">1.8</span> Siano</h2>
+<p>Siano będzie dostępne wyłącznie na zamówienie. Zainteresowane obozy będą zobowiązane zgłosić zapotrzebowanie z wyprzedzeniem.</p>
+</article>
+<article class="page" id="s-1-9" data-ch="1" data-num="1.9" data-title="Zaplecze medyczne" hidden><h2 class="ph-h"><span class="num">1.9</span> Zaplecze medyczne</h2>
+<p>Na terenie wydarzenia obecny będzie ratownik medyczny, zapewniający podstawowe zabezpieczenie medyczne uczestników.</p>
+</article>
+<article class="page" id="s-1-10" data-ch="1" data-num="1.10" data-title="Infrastruktura obozowa" hidden><h2 class="ph-h"><span class="num">1.10</span> Infrastruktura obozowa</h2>
+<figure class="ph"><img src="img/244.jpg" alt="" loading="lazy" style="object-position:60% 50%"></figure>
+<p>Obóz jest miejscem gry fabularnej i odpoczynku. Obowiązuje zakaz walki w obozie.</p>
+<p>W centrum obozu każde stronnictwo przygotuje miejsce dla swojego <a class="xref" href="#s-2-3">Mistrza Gry</a>, w którym omawiane będą plany przed wyjściem w pole, odbywać się będą odprawy i przechowywane będą wszystkie zasoby stronnictwa.</p>
+<p>Dowódca stronnictwa jest odpowiedzialny za to, by jego stronnictwo posiadało klimatyczne stroje i obóz.</p>
+</article>
+<article class="page" id="s-1-11" data-ch="1" data-num="1.11" data-title="Lokalizacja" hidden><h2 class="ph-h"><span class="num">1.11</span> Lokalizacja</h2>
+<p>Larp będzie się odbywał na terenie kamieniołomu Sigma-Stone w okolicy Niegowonic (woj. Śląskie).</p>
+<p><strong class="caps">teren rekreacyjny</strong> Kamieniołom „<strong class="caps">sigma stone</strong>” Niegowonice</p>
+</article>
+<article class="page" id="s-1-12" data-ch="1" data-num="1.12" data-title="Bezpieczeństwo pożarowe" hidden><h2 class="ph-h"><span class="num">1.12</span> Bezpieczeństwo pożarowe</h2>
+<figure class="ph"><img src="img/120.jpg" alt="" loading="lazy" style="object-position:50% 60%"></figure>
+<p>Ze względu na ograniczenie ryzyka pożarowego ogniska można palić jedynie w obozach w specjalnie do tego przeznaczonych misach. Ponadto każde stronnictwo powinno wyposażyć się w gaśnicę ppoż. i powiadomić wszystkich graczy, gdzie się ona znajduje.</p>
+</article>
+<article class="page" id="s-1-13" data-ch="1" data-num="1.13" data-title="Lista organizatorów" hidden><h2 class="ph-h"><span class="num">1.13</span> Lista organizatorów</h2>
+<div class="row"><span class="rk">Główny Koordynator</span><span class="rv">Hubert Mroziński</span></div>
+<div class="row"><span class="rk">Fabuła</span><span class="rv">Ewelina Cieśla</span></div>
+<div class="row"><span class="rk">Game Design</span><span class="rv">Hubert Kwatek</span></div>
+<div class="row"><span class="rk">Logistyka</span><span class="rv">Julia Kowalczyk Kamińska, Paweł Kamiński, Jakub Ciba</span></div>
+</article>
+<article class="page" id="s-1-14" data-ch="1" data-num="1.14" data-title="Stronnictwa i MG" hidden><h2 class="ph-h"><span class="num">1.14</span> Stronnictwa i MG</h2>
+<figure class="ph"><img src="img/874.jpg" alt="" loading="lazy" style="object-position:50% 50%"></figure>
+<div class="faction tilea"><div class="f-n">Tilea</div><div class="f-u">Compagnia di Farabutti</div><dl><div><dt>MG</dt><dd>Marta Idczak</dd></div><div><dt>Dowódca</dt><dd>TBD</dd></div></dl></div>
+<div class="faction imperium"><div class="f-n">Imperium</div><div class="f-u">Wilcza Kompania Najemna z Nuln</div><dl><div><dt>MG</dt><dd>Przemysław Mrówka</dd></div><div><dt>Dowódca</dt><dd>Mateusz Wilczek</dd></div></dl></div>
+<div class="faction bretonia"><div class="f-n">Bretonia</div><div class="f-u">Poczet Rycerski Renards de Carcassonne</div><dl><div><dt>MG</dt><dd>Michał Czerwiński</dd></div><div><dt>Dowódca</dt><dd>Gracjan Czerwiec</dd></div></dl></div>
+<div class="faction kislev"><div class="f-n">Kislev</div><div class="f-u">Kislevskie Ruszenie</div><dl><div><dt>MG</dt><dd>Krzysztof Krzyżanowski</dd></div><div><dt>Dowódca</dt><dd>Szymon Florczyk</dd></div></dl></div>
+<div class="faction norska"><div class="f-n">Norska</div><div class="f-u">Klan Czarnego Niedźwiedzia</div><dl><div><dt>MG</dt><dd>Anna Kowalska</dd></div><div><dt>Dowódca</dt><dd>Adrian Małek</dd></div></dl></div>
+</article>
+<article class="page" id="s-1-15" data-ch="1" data-num="1.15" data-title="Mapa terenu" hidden><h2 class="ph-h"><span class="num">1.15</span> Mapa terenu</h2>
+<figure class="map"><a href="img/mapa.png" target="_blank" rel="noopener"><img src="img/mapa.png" alt="Mapa terenu gry w kamieniołomie Sigma-Stone"></a><figcaption>Dotknij, aby otworzyć mapę w pełnym rozmiarze.</figcaption></figure>
+</article>
+<article class="page" id="s-1-16" data-ch="1" data-num="1.16" data-title="Harmonogram gry" hidden><h2 class="ph-h"><span class="num">1.16</span> Harmonogram gry</h2>
+<div class="soon"><span class="eyebrow">Wkrótce</span><p>Harmonogram gry pojawi się w kolejnej aktualizacji dokumentu.</p></div>
+</article>
+<article class="page chap" id="k-2" data-ch="2" data-num="2" data-title="Fabuła" hidden><header class="opener"><img src="img/9.jpg" alt="" loading="lazy" style="object-position:50% 60%"><div class="op-t"><span class="eyebrow">Księga druga</span><h2 class="ch-h"><span>2</span> Fabuła</h2><p>Stronnictwa, misje, zasoby, postacie specjalne i to, jak wygrywa się grę.</p></div></header><ol class="ch-list"><li><a href="#s-2-1"><span>2.1</span>Ogólne założenia fabularne</a></li><li><a href="#s-2-2"><span>2.2</span>Struktura gry</a></li><li><a href="#s-2-3"><span>2.3</span>Mistrzowie Gry (MG)</a></li><li><a href="#s-2-4"><span>2.4</span>Oznaczenie MG lub arbitra</a></li><li><a href="#s-2-5"><span>2.5</span>Fabuła tworzona we współpracy z oddziałami</a></li><li><a href="#s-2-6"><span>2.6</span>Giełda Wątków</a></li><li><a href="#s-2-7"><span>2.7</span>Przebieg gry i misje</a></li><li><a href="#s-2-8"><span>2.8</span>Cele stronnictw i punkty zwycięstwa</a></li><li><a href="#s-2-9"><span>2.9</span>Rywalizujące stronnictwa</a></li><li><a href="#s-2-10"><span>2.10</span>Zasoby Uniwersalne</a></li><li><a href="#s-2-11"><span>2.11</span>Zasoby Specjalne</a></li><li><a href="#s-2-12"><span>2.12</span>Przedmioty Fabularne</a></li><li><a href="#s-2-13"><span>2.13</span>Handel</a></li><li><a href="#s-2-14"><span>2.14</span>Kradzież i rabunek</a></li><li><a href="#s-2-15"><span>2.15</span>Postacie Specjalne</a></li><li><a href="#s-2-16"><span>2.16</span>Medycy</a></li><li><a href="#s-2-17"><span>2.17</span>Noc</a></li><li><a href="#s-2-18"><span>2.18</span>Wynik gry</a></li></ol></article>
+<article class="page" id="s-2-1" data-ch="2" data-num="2.1" data-title="Ogólne założenia fabularne" hidden><h2 class="ph-h"><span class="num">2.1</span> Ogólne założenia fabularne</h2>
+<div class="soon"><span class="eyebrow">Wkrótce</span><p>Wstęp fabularny na edycję 2027 zostanie opublikowany w aktualizacji dokumentu na początku 2027 roku.</p></div>
+</article>
+<article class="page" id="s-2-2" data-ch="2" data-num="2.2" data-title="Struktura gry" hidden><h2 class="ph-h"><span class="num">2.2</span> Struktura gry</h2>
+<p>W trakcie larpa każdy gracz należy do jednego z 5 stronnictw obecnych na grze. Każde stronnictwo ma swoje cele oraz fabułę.</p>
+<p>Gracze nie mogą sami zmieniać stronnictw w trakcie gry. Mogą natomiast walczyć wspólnie z innymi frakcjami, jeśli tak nakaże im dowódca ich stronnictwa.</p>
+<p>Zadania stronnictwa będą miały przypisane wartości w <a class="xref" href="#s-2-8">punktach zwycięstwa</a>. Ma to umożliwić frakcji rozróżnienie między najważniejszymi celami a celami pobocznymi oraz ustalić na koniec gry czy frakcja osiągnęła sukces czy nie. Wypełnienie swojego celu nie zawsze oznacza, że inne stronnictwo nie może wypełnić swojego.</p>
+<p>Stronnictwa powinny wchodzić w tymczasowe sojusze, aby zwiększyć swoją szansę na wypełnienie swoich celów.</p>
+</article>
+<article class="page" id="s-2-3" data-ch="2" data-num="2.3" data-title="Mistrzowie Gry (MG)" hidden><h2 class="ph-h"><span class="num">2.3</span> Mistrzowie Gry (MG)</h2>
+<figure class="ph"><img src="img/113.jpg" alt="" loading="lazy" style="object-position:50% 50%"></figure>
+<p>Każde stronnictwo otrzymuje własnego Mistrza Gry – osobę wyznaczoną przez organizację, będącą głównym kontaktem we wszystkich sprawach. MG będzie wspierał graczy w następujących obszarach:</p>
+<div class="role"><span class="rk">Kwatermistrzostwo</span><p>przygotowanie terenu pod obóz, przydział parcel, wyznaczenie ścieżek, wskazanie lokalizacji sanitariatów i parkingu.</p></div>
+<div class="role"><span class="rk">Fabuła</span><p>koordynacja zaplanowanych wypraw, nadzór nad wątkami stronnictwa, dystrybucja questów oraz pomoc w kwestiach fabularnych.</p></div>
+<div class="role"><span class="rk">Arbiter</span><p>podczas akcji bojowych MG rozstrzyga kwestie sporne dla swojego stronnictwa.</p></div>
+<p>MG jest pierwszym kontaktem do organizacji dla dowódców, pomaga ułożyć fabułę oraz zadania stronnictwa tak, by były dopasowane do fabuły frakcji i ogólnej fabuły gry, jedzie na grę jako NPC danej frakcji, będzie przekazywał zasady i cele poszczególnych misji bojowych oraz będzie wychodził ze stronnictwem w teren jako ich arbiter pilnujący bezpieczeństwa i przestrzegania zasad. MG mogą być wspierani w trakcie wykonywania swoich zadań przez Pomocników MG. Mistrzowie Gry pozostają w stałym kontakcie między sobą i z zespołem organizacyjnym, dysponując aktualnymi informacjami. Będą dostępni głównie w obozie swojego stronnictwa, dzięki czemu gracze nie muszą za każdym razem udawać się do Orgówki.</p>
+<div class="role"><span class="rk">Doradca Stronnictwa</span><p>MG przekazuje informacje graczom jako NPC w sposób fabularny, a nie jako techniczny reprezentant organizatorów, który musi przekazać idealną prawdę. Oznacza to np., że jeśli MG dysponuje mapą, która nie zgadza się z terenem to oznacza, że taką dostał od zwiadu i lepszej po prostu nie ma. Jeśli podczas misji wydarzy się coś, o czym MG nie wiedział, to może tak być, bo wg organizacji miał tego nie wiedzieć. MG może doradzać dowódcy akcje, które nie są optymalne gamistycznie, ale wynikają z charakteru jego postaci.</p></div>
+<p>W żadnej sytuacji nie wolno go bić – jest nietykalny. Jeśli idzie gdzieś sam, to najpewniej idzie na/wraca z narady z organizacją larpa. Nie wolno na niego napadać, a jeśli niesie jakieś zasoby to tylko w ramach rozliczenia i nie są to zasoby które można mu zabrać. Będzie posiadać kostur z chorągiewką. MG ma ostateczne słowo w sytuacjach konfliktowych pomiędzy graczami.</p>
+</article>
+<article class="page" id="s-2-4" data-ch="2" data-num="2.4" data-title="Oznaczenie MG lub arbitra" hidden><h2 class="ph-h"><span class="num">2.4</span> Oznaczenie MG lub arbitra</h2>
+<p>Aby uniknąć tego, że MG lub arbitrzy zostaną zaatakowani w trakcie walki, dostaną oni od organizacji kije z chorągiewką, aby odróżniali się od innych graczy. Proszę jednak pamiętać, że każdy, a zwłaszcza osoba idąca przez teren w sprawie logistycznej czy organizacyjnej może użyć gestu skrzyżowanych dłoni, aby pokazać, że jest na offie. Dotyczy to np.</p>
+<p>Dowódców idących do obozu organizacji na umówioną naradę</p>
+<p>Shortów idących rozstawić chorągiewki przed bitwą (którzy po tym mogą wejść w las i grać jako bandyci). Helperów idących coś naprawić.</p>
+</article>
+<article class="page" id="s-2-5" data-ch="2" data-num="2.5" data-title="Fabuła tworzona we współpracy z oddziałami" hidden><h2 class="ph-h"><span class="num">2.5</span> Fabuła tworzona we współpracy z oddziałami</h2>
+<p>Szczegółowa fabuła powstaje wspólnie z uczestnikami, w oparciu o zgłoszone oddziały i stronnictwa. Każde stronnictwo musi wyznaczyć Fabularzystę, niebędącego dowódcą stronnictwa – osobę kontaktową, która już od etapu zgłoszeń współpracuje z przypisanym <a class="xref" href="#s-2-3">Mistrzem Gry</a>. Nie może to być jednocześnie dowódca lub inny funkcyjny oddziału.</p>
+<p>Po ustaleniu listy oddziałów Fabularzyści wraz ze swoimi Mistrzami Gry oraz głównym fabularzystą larpa opracują:</p>
+<ul>
+<li>główne wątki wydarzeń,</li>
+<li>mniejsze wątki oddziałowe, stanowiące unikalną motywację lub misję dla każdego stronnictwa.</li>
+</ul>
+</article>
+<article class="page" id="s-2-6" data-ch="2" data-num="2.6" data-title="Giełda Wątków" hidden><h2 class="ph-h"><span class="num">2.6</span> Giełda Wątków</h2>
+<figure class="ph"><img src="img/130.jpg" alt="" loading="lazy" style="object-position:50% 50%"></figure>
+<p>Dla graczy poszukujących dodatkowych wyzwań przygotowana zostanie Giełda Wątków – katalog krótkich, personalnych historii, w które można się zaangażować.</p>
+<p>Każdy wątek zawiera:</p>
+<ul>
+<li>zwięzły opis (zajawkę),</li>
+<li>listę występujących w nim ról, o nazwach inspirowanych archetypami lub motywami z popkultury,</li>
+<li>krótką charakterystykę każdej roli, dającą wyobrażenie o przebiegu historii.</li>
+</ul>
+<p>Zapisy odbywają się na kilka tygodni przed larpem przez dedykowany formularz – gracze wybierają konkretną rolę w konkretnym wątku. Udział w Giełdzie Wątków nie zastępuje głównej postaci, a jedynie wzbogaca jej los o dodatkową przygodę. Wątki mogą rozgrywać się wewnątrz jednego stronnictwa lub między różnymi frakcjami. W razie wątpliwości, jak połączyć wybrany wątek z własną postacią, <a class="xref" href="#s-2-3">Mistrzowie Gry</a> służą pomocą i podpowiedziami.</p>
+</article>
+<article class="page" id="s-2-7" data-ch="2" data-num="2.7" data-title="Przebieg gry i misje" hidden><h2 class="ph-h"><span class="num">2.7</span> Przebieg gry i misje</h2>
+<figure class="ph"><img src="img/1100.jpg" alt="" loading="lazy" style="object-position:50% 45%"></figure>
+<p>Każdego dnia planowane będą 2 × 3-godzinne misje bojowe. Reszta czasu jest przeznaczona na grę fabularną. Od połowy dnia w czwartek do soboty wieczorem zostanie rozegranych 5 misji bojowych.</p>
+<p>Wszystkie frakcje będą wychodziły w teren o tej samej godzinie na wyjścia bojowe. W trakcie gry będzie 5 <strong class="caps">wyjść bojowych</strong>, a w trakcie każdego będą rozgrywały się 2–4 <strong class="caps">misje bojowe</strong>. W jednym czasie będzie się działo kilka misji i każde stronnictwo musi podjąć decyzję co jest dla nich najważniejsze lub jak podzielą swoje siły między różne zadania. Każde stronnictwo otrzyma przed wyjściem od swojego MG informacje o swoich celach i nagrodach za ich osiągnięcie. Cele poszczególnych frakcji mogą być sprzeczne lub nie. Gracze są proszeni, by na 30 minut przed wyjściem bojowym nie przebywać w terenie, tak aby wszyscy zaczynali o tej samej godzinie. Prosimy również o nieśledzenie przed startem misji bojowych helperów idących rozstawić misje.</p>
+<p>Nagroda za misje może być w formie PZ lub zasobów (uniwersalnych lub specjalnych). Czasem zasoby będzie można fizycznie zdobyć na grze, a czasem MG po skończonej misji przyniesie z namiotu organizacji zasoby należne danemu stronnictwu za zakończenie zadania.</p>
+<p>Dla chętnych MG będzie rozdawał zadania zwiadowcze, szpiegowskie lub dyplomatyczne. Podczas wykonywania tych zadań nie wolno korzystać z broni dystansowej oraz broni długiej.</p>
+<section class="sub3" id="s-2-7-1"><h3 class="sh"><span class="num">2.7.1</span> Przykładowe misje bojowe, 18:00–20:00</h3>
+<div class="mission"><div class="m-h"><span class="code">1A</span>Zryw wiatrów magii</div>
+<p class="lab"><span class="lk">Czas, kiedy można wykonać misję</span>18:00+</p>
+<p class="lab"><span class="lk">Opis</span>Układ gwiazd i zbliżająca się pełnia księżyca Morrslieb „ukochanego Morra” sprawiają, że Wiatry Magii przybierają na sile. Mistycy zapowiadają, że zjawisko to będzie widoczne nie tylko dla posiadających wiedźmi wzrok czarodziejów, ale również dla zwykłych ludzi. Bowiem moc wiatrów magii znajdzie swoje odbicie w znajdujących się w dolinie <a class="xref" href="#s-2-10">Kamieniach Mocy</a>, które rozbłysną. Tym samym zwykle ukryte, teraz dadzą się z łatwością odnaleźć.</p>
+<p class="lab"><span class="lk">Zasady</span>Na terenie gry zostały rozmieszczone 10 szt. Kamieni Mocy, które gracze mogą zbierać i dostarczyć do swojego obozu.</p>
+</div>
+<div class="mission"><div class="m-h"><span class="code">1B</span>Osuwisko</div>
+<p class="lab"><span class="lk">Czas, kiedy można wykonać misję</span>18:30–19:30</p>
+<p class="lab"><span class="lk">Opis</span>Zwiadowcy donoszą, że doszło do osunięcia się ziemi w części terenu. To odkryło skryte do tej pory niewielkie żyły meteorytowego żelaza. Ponoć w okolicy można również odnaleźć złoto. Warto przejąć kontrolę nad miejscami gdzie zwiad odkrył te zasoby, aby żołnierze mogli je wydobyć.</p>
+<p class="lab"><span class="lk">Zasady</span>Na terenie znajdują się 3 miejsca oznaczone chorągiewkami z których można wydobyć zasoby. Gdy dana frakcja opanuje teren przy chorągiewce na 15 minut bez przerwy (nikt spoza frakcji nie może dotknąć chorągiewki albo czas należy liczyć od nowa) uznaje się, że doszło do wydobycia. Z danego punktu można dokonać wydobycia maksymalnie 3 razy (po 3. wydobyciu MG może zabrać chorągiewkę, by ją oddać na naradzie w Orgówce i zaznaczyć, że nie da się z tego miejsca więcej zaczerpnąć).</p>
+<p>Po misji na naradzie MG ustalone zostanie, kto i z jakiego miejsca zaczerpnął zasoby, a MG otrzymają je od organizatorów i przyniosą do swojego stronnictwa (1 Złoto i 1 Gromril za zaczerpnięcie).</p>
+</div>
+</section>
+</article>
+<article class="page" id="s-2-8" data-ch="2" data-num="2.8" data-title="Cele stronnictw i punkty zwycięstwa" hidden><h2 class="ph-h"><span class="num">2.8</span> Cele stronnictw i punkty zwycięstwa</h2>
+<p>Celem każdego stronnictwa jest zgromadzić jak najwięcej punktów zwycięstwa (PZ). Stronnictwa uzyskują te punkty, wykonując misje bojowe, wymieniając na koniec gry zasoby lub realizując swoje fabularne cele.</p>
+<p>Gdy przed <a class="xref" href="#s-2-7">wyjściem bojowym</a> gracze będą poznawali od swoich MG cele misji bojowych, dowiedzą się również, jaką nagrodę mogą z niej uzyskać. Każde stronnictwo wie ile są dla niego warte poszczególne zasoby (o tym więcej w <a class="xref" href="#s-2-10">podrozdziale o zasobach</a>) oraz ile PZ mogą uzyskać wypełniając swoje cele fabularne (o czym mowa we wstępie fabularnym przygotowanym dla każdego stronnictwa).</p>
+<p>Liczba PZ poszczególnych stronnictw jest aktualizowana po każdej bitwie i zapisywana przez MG. Gracze mogą pytać MG o aktualny status PZ innych stronnictw, ale bez konkretnych punktów, np. w przewagach (duża, lekka przewaga, prawie równo). Jednak MG nie podadzą informacji, ile zasobów mają poszczególne stronnictwa oraz ile za nie na koniec gry otrzymają dodatkowych PZ.</p>
+</article>
+<article class="page" id="s-2-9" data-ch="2" data-num="2.9" data-title="Rywalizujące stronnictwa" hidden><h2 class="ph-h"><span class="num">2.9</span> Rywalizujące stronnictwa</h2>
+<p>Każde stronnictwo ma dwa rywalizujące stronnictwa (fabularnie niekoniecznie jest to pełna wrogość, może to być po prostu nieopłacalność współpracy lub konflikt na poziomie mocodawców). Na koniec gry, po podliczeniu wszystkich punktów i zasobów, dane stronnictwo zyskuje 25% PZ za każde rywalizujące stronnictwo, od którego ma więcej PZ.</p>
+<p>Pozostałe dwa stronnictwa uważa się za neutralne, lecz niekoniecznie sojusznicze.</p>
+</article>
+<article class="page" id="s-2-10" data-ch="2" data-num="2.10" data-title="Zasoby Uniwersalne" hidden><h2 class="ph-h"><span class="num">2.10</span> Zasoby Uniwersalne</h2>
+<figure class="ph"><img src="img/776.jpg" alt="" loading="lazy" style="object-position:50% 50%"></figure>
+<p>W trakcie gry znaleźć na terenie lub uzyskać w inny sposób będzie można Zasoby Uniwersalne: Złoto (złote sztabki), Gromril (srebrne/szare sztabki) oraz Kamienie mocy (fioletowe woreczki). Te zasoby są potrzebne do wykonania części zadań stronnictwa. Można nimi handlować, można je odebrać pokonanym, ale nie można ich kraść z namiotu sztabowego stronnictwa.</p>
+<p>Zasoby uniwersalne są uznawane za cenne przez wszystkie frakcje na grze. Mogą być one potrzebne stronnictwom do wypełnienia swoich celów fabularnych lub po prostu do spieniężenia i podnoszenia swojego prestiżu i znaczenia po powrocie z wyprawy (czyli przeliczenia na PZ na koniec gry).</p>
+<p>Wartości złota nie trzeba nikomu wyjaśniać, natomiast warto wspomnieć mniej uczonym, że Gromril to specjalne żelazo słynące ze swojej wytrzymałości i trwałości. Chociaż mistrzami w obróbce tego metalu są oczywiście krasnoludy, to niektóre wystarczająco sprytne człowieczyny również nauczyły się go przetwarzać i tworzyć z niego śmiercionośną broń lub cudowne konstrukcje. (<a href="https://warhammerfantasy.fandom.com/wiki/Gromril" target="_blank" rel="noopener">warhammerfantasy.fandom.com/wiki/Gromril</a>)</p>
+<p>Tymczasem Kamienie Mocy to kruszec posiadający niezwykłą zdolność magazynowania wiatrów magii. Jest on niezbędny w procesie tworzenia wielu magicznych artefaktów. Ponadto, dzięki swoim właściwościom w formie sproszkowanej, może służyć jako katalizator do wielu magicznych reakcji. Przez to jest bardzo poszukiwany przez wszelkiej maści alchemików. Chociaż magowie Kolegiów nauczyli się od elfów wytwarzać Kamienie Mocy po prostu koncentrując wiatry magii i przenosząc je do materialnego świata oraz nadając im fizyczną formę, to proces ich tworzenia oraz destylacji jest długi, pracochłonny i niebezpieczny. Tymczasem na tym terenie, ku zaskoczeniu uczonych, Kamienie Mocy pojawiają się samoistnie.</p>
+<p>Zasoby te są używane tylko na poziomie całej frakcji – nie na poziomie jednostki. Nie można ich w żaden sposób dzielić (np. przesypując zawartość jednego woreczka do dwóch lub przecinając sztabkę na pół). Po zdobyciu zasobu należy go przekazać w obozie do MG stronnictwa. Dopiero wtedy uznaje się, że wszedł na stan danej frakcji. MG nie mogą nosić zasobów za żołnierzy (nie są to przecież tragarze!), ale mogą je nosić ze względów logistyczno-organizacyjnych. Na MG nie można napaść i nie można odebrać mu zasobów.</p>
+<p>Zasoby można <strong class="caps">rabować</strong> pokonanym graczom wtedy i tylko wtedy, gdy je transportują <strong class="caps">w terenie poza obozem</strong>, np. z misji do obozu lub z obozu do obozu w ramach handlu z innym stronnictwem. Jeśli gracz transportuje zasób i zostanie pokonany w walce, to <strong class="caps">musi ujawnić wszystkie posiadane zasoby i je oddać</strong> temu kto go pokonał. Zasobów <strong class="caps">nie można</strong> wykradać z obozów stronnictw. Zasoby mogą być potrzebne do wykonania niektórych misji. Na start gry każde stronnictwo dostanie 1 szt. każdego zasobu.</p>
+<p>Chociaż każdy zasób jest cenny, to stronnictwom zależy na niektórych bardziej niż na innych. W kolejnych aktualizacjach DD w tym miejscu zostanie wklejona tabela z przelicznikami zasobów na PZ dla różnych frakcji.</p>
+</article>
+<article class="page" id="s-2-11" data-ch="2" data-num="2.11" data-title="Zasoby Specjalne" hidden><h2 class="ph-h"><span class="num">2.11</span> Zasoby Specjalne</h2>
+<p>Na grze mogą pojawić się zasoby specjalne. Obowiązują je zasady takie same, jak <a class="xref" href="#s-2-10">Zasobów Uniwersalnych</a> (np. można nimi handlować i je odebrać pokonanym <strong class="caps">rabując ich</strong> ale nie można ich <strong class="caps">kraść</strong> z obozów). Z tą różnicą, że mogą mieć swoją własną wartość PZ, mieć dodatkowe specjalne zasady (np. miecz, który na koniec gry daje 5 PZ, a oprócz tego zapewnia nosicielowi dodatkowe 3 PŻ) lub być w nieoczywisty sposób istotne dla fabuły danego stronnictwa.</p>
+</article>
+<article class="page" id="s-2-12" data-ch="2" data-num="2.12" data-title="Przedmioty Fabularne" hidden><h2 class="ph-h"><span class="num">2.12</span> Przedmioty Fabularne</h2>
+<p>Na grze mogą pojawić się również przedmioty fabularne, które <strong class="caps">nie mają znaczenia strategicznego i nie są zasobami</strong> (czyli nie są bezpośrednio przeliczalne na PZ), ale mają znaczenie dla indywidualnej fabuły poszczególnych graczy lub są przedmiotem zadań frakcji. Takie przedmioty są oznaczone <strong class="caps">czerwoną wstążką</strong> i <strong class="caps">można je kraść</strong> oraz odbierać pokonanym <strong class="caps">rabując</strong>.</p>
+</article>
+<article class="page" id="s-2-13" data-ch="2" data-num="2.13" data-title="Handel" hidden><h2 class="ph-h"><span class="num">2.13</span> Handel</h2>
+<figure class="ph"><img src="img/781.jpg" alt="" loading="lazy" style="object-position:50% 50%"></figure>
+<p><a class="xref" href="#s-2-10">Zasobami Uniwersalnymi</a>, <a class="xref" href="#s-2-11">Zasobami Specjalnymi</a> oraz <a class="xref" href="#s-2-12">Przedmiotami Fabularnymi</a> można handlować w dowolny sposób. Jednak handel wymaga fizycznego przeniesienia uzgodnionych dóbr z jednego obozu do drugiego. A to oznacza, że gdy Zasoby opuszczą obóz to mogą zostać <strong class="caps">zrabowane</strong>.</p>
+</article>
+<article class="page" id="s-2-14" data-ch="2" data-num="2.14" data-title="Kradzież i rabunek" hidden><h2 class="ph-h"><span class="num">2.14</span> Kradzież i rabunek</h2>
+<figure class="ph"><img src="img/687.jpg" alt="" loading="lazy" style="object-position:50% 55%"></figure>
+<p>Każdego gracza <strong class="caps">poza obozem</strong>, zarówno w trakcie <a class="xref" href="#s-2-7">wyjść bojowych</a> jak i poza nimi, można napaść i obrabować. Jeśli gracz zostanie pojmany lub otoczony, a rabusie nakażą mu oddanie wszystkiego co ma pod groźbą śmierci to gracz musi ujawnić im i oddać wszystkie posiadane przy sobie <a class="xref" href="#s-2-10">Zasoby Uniwersalne</a>, <a class="xref" href="#s-2-11">Zasoby Specjalne</a> oraz <a class="xref" href="#s-2-12">Przedmioty Fabularne</a> (różne rodzaje przedmiotów są opisane później) niezależnie od tego, gdzie je schował. Czy to wystarczy, by ujść z życiem? To już kwestia łaski rabusiów…</p>
+<p>Ci, którzy wolą zawierzyć swoim szybkim nogom lub sprawnemu ostrzu mogą oczywiście próbować uciec rabusiom lub stawić im czoła… ale rozbójnicy cenne przedmioty mogą odebrać również martwemu, prosząc pokonanego gracza by oddał to, co ma przy sobie niezależnie od tego, gdzie to schował. Może więc lepiej w trudnej sytuacji liczyć na ich łaskę?</p>
+<p>Każdego gracza <strong class="caps">w obozie lub poza nim</strong> można okraść, ale tylko z Przedmiotów Fabularnych oznaczonych czerwoną wstążką. W przeciwieństwie do rabunku, osoba okradana nie musi wiedzieć, że jest okradana. Złodziejowi wystarczy tylko szybka ręka i łaska Ranalda. W żadnej sytuacji <strong class="caps">nie można kraść zasobów uniwersalnych ani zasobów specjalnych</strong>. <strong class="caps">są one w obozie całkowicie bezpieczne</strong>. <strong class="caps">kraść można jedynie przedmioty fabularne</strong>.</p>
+<p>Po grze skradzione rzeczy należy zwrócić właścicielowi. W przypadku, gdy nie wiemy, kto jest właścicielem, zabrane przedmioty należy oddać do MG swojego stronnictwa, który umożliwi odebranie ich na grze lub po grze doda je do rzeczy w Lost and Found. Kategorycznie zakazane jest zabieranie prywatnych rzeczy graczy, nieoznaczonych czerwoną wstążką.</p>
+</article>
+<article class="page" id="s-2-15" data-ch="2" data-num="2.15" data-title="Postacie Specjalne" hidden><h2 class="ph-h"><span class="num">2.15</span> Postacie Specjalne</h2>
+<p>Każda frakcja może przed <a class="xref" href="#s-2-7">wyjściem bojowym</a> wybrać <strong class="caps">jedną</strong> jednostkę specjalną, którą bierze ze sobą na misję. Jeśli w stronnictwie występuje więcej jednostek specjalnych to pozostałe muszą zostać w obozie lub tymczasowo nie korzystać ze swoich specjalnych zdolności. Postacie Specjalne należy zgłosić organizatorom przed grą. Razem z dowódcami zostaną dla nich ustalone zasady, które zostaną opublikowane dla wiedzy wszystkich graczy. Postacie Specjalne będą podlegały osobnej akredytacji strojowej oraz bojowej, aby upewnić się, że spełniają wymogi estetyczne i bezpieczeństwa. Organizator zastrzega sobie prawo do niedopuszczenia do walki postaci specjalnej ze względu na strój nie identyfikujący postaci jednoznacznie jako postać specjalna, brak odpowiedniego wyposażenia, niebezpieczną grę lub bez podania powodu. Przed grą dowódcy przesyłają organizatorom zdjęcia strojów wszystkich postaci specjalnych do akceptacji przez komisję strojową. Postać specjalna wystawiona na wyjście bojowe nosi złotą szarfę, którą zapewniają organizatorzy.</p>
+<section class="sub3" id="s-2-15-1"><h3 class="sh"><span class="num">2.15.1</span> Armata</h3>
+<figure class="ph"><img src="img/227.jpg" alt="" loading="lazy" style="object-position:60% 60%"></figure>
+<p>Armata funkcjonuje wraz z maksymalnie 3 artylerzystami. Armata może strzelać amunicją pojedynczą lub kartaczem tak długo, jak którykolwiek z obsługujących ją artylerzystów znajduje się przy niej. Tylko artylerzyści mogą strzelać i pracować nad jej przeładunkiem. Musi być jasne kto jest artylerzystą (np. na podstawie oznaczeń lub elementów ubioru). Artylerzysta nie może oddalać się od armaty. Jeśli artylerzyści zostaną zabici, armata może być przenoszona przez członków jej frakcji, ale nie można z niej strzelać. Członkowie innych stronnictw w żadnym wypadku nie mogą strzelać ani przestawiać armaty.</p>
+<p>Artylerzysta nie może nosić tarczy, broni dystansowej, broni długiej ani pancerza (z wyjątkiem hełmu).</p>
+</section>
+<section class="sub3" id="s-2-15-2"><h3 class="sh"><span class="num">2.15.2</span> Czempion</h3>
+<figure class="ph"><img src="img/695.jpg" alt="" loading="lazy" style="object-position:50% 30%"></figure>
+<p>Czempion musi prezentować się godniej niż przeciętny żołnierz w swoim oddziale. Przed wyjściem bojowym dowódca może wyznaczyć dowolnego ze swoich żołnierzy na czempiona. Czempion posiada 5 PŻ (zamiast standardowego 1 PŻ lub 2 PŻ z hełmem) oraz może nosić zbroję. W zamian za to czempion nie może odmówić wyzwania na pojedynek przez żadnego wroga poza potworem. W trakcie pojedynku czempion i jego przeciwnik mogą ignorować ciosy zadane przez inne osoby niż te, które biorą udział w pojedynku. Po pokonaniu lub poddaniu się jednego z walczących pojedynek się kończy. Przed każdym wyjściem MG określa czy czempion jest wystarczająco ubrany. Każde stronnictwo może wybrać symbol/część stroju określający Czempiona.</p>
+</section>
+<section class="sub3" id="s-2-15-3"><h3 class="sh"><span class="num">2.15.3</span> Potwór</h3>
+<figure class="ph"><img src="img/572.jpg" alt="" loading="lazy" style="object-position:45% 40%"></figure>
+<p>Potwór musi mieć strój który wyraźnie identyfikuje go jako Ogra, Trolla, Szczuroogra, Niedźwiedziołaka lub innego potwora z uniwersum Warhammera. Konieczne jest zgłoszenie takiego stroju organizacji przed larpem do akceptacji. Potwór posiada 15 PŻ. Jednak potwór musi znajdować się pod opieką Tresera. Treser to gracz, który trzyma potwora na łańcuchu/smyczy/linie o długości nie większej niż 5m (nie licząc mocowania/opasania) i który nim „steruje”. (mile widziany w ręku tresera jest bat lub kij, którym zagania potwora do walki) W momencie utraty wszystkich punktów życia Treser ma obowiązek zejść z pola walki razem z potworem, nawet jeśli potwór dalej ma swoje PŻ. Treser może mieć na sobie tylko lekki pancerz (przeszywka lub skórznia), ale może nosić dowolny hełm. Treser nie może nosić tarczy.</p>
+<div class="note"><span class="eyebrow">Uwaga</span><p>możliwe, że na grze pojawi się potwór bez Tresera. Taki potwór jest agresywny i atakuje każdego kogo spotka bez wyjątku.</p></div>
+</section>
+<section class="sub3" id="s-2-15-4"><h3 class="sh"><span class="num">2.15.4</span> Kapłan/Mag</h3>
+<figure class="ph"><img src="img/592.jpg" alt="" loading="lazy" style="object-position:50% 30%"></figure>
+<p>Kapłan/Mag musi posiadać odpowiedni strój jednoznacznie pokazujący, że jest postacią czarującą oraz posiadać kostur o długości minimum 1,5 m, na którym ma mieć zamontowany uchwyt na świecę dymną. Zaklęcia bojowe są rzucane poprzez odpalenie umieszczonej w uchwycie kostura świecy dymnej. Świece dymne dla postaci czarujących zapewnią organizatorzy. Po zużyciu świecy dymnej czarodziej ma obowiązek zabrać ją ze sobą i zutylizować. Podczas rzucania zaklęcia bojowego mag może chodzić, ale nie wolno mu biegać. Kapłan/mag może nosić opancerzenie zasłaniające maksymalnie 50% jego ciała i nie może posiadać broni dystansowej ani tarczy. Chyba że wg MG pasuje to do jego postaci (np. kapłan Sigmara).</p>
+<p>Podczas wyjścia bojowego mag może użyć 3 zaklęć, które będą pasowały do rodzaju dysponowanej magii (w razie wątpliwości spytaj MG). Zaklęcia te są rozróżniane wg koloru dymu:</p>
+<div class="smoke bialy"><div class="s-h"><span class="dot"></span>Biały dym · Rytuał leczniczy</div><p>Czarodziej gromadzi wokół siebie do 5 rannych osób i uruchamia białą świecę dymną, recytując magiczne inkantacje. Gdy świeca skończy się dymić, każda z 5 osób, która znajdowała się przy czarodzieju przez całą inkantację, odzyskuje wszystkie PŻ i PP. Zaklęcie nie działa na potwora.</p></div>
+<div class="smoke czarny"><div class="s-h"><span class="dot"></span>Czarny dym · Tarcza</div><p>Pozwala ignorować pociski, kartacze oraz czerwony dym.</p></div>
+<div class="smoke czerwony"><div class="s-h"><span class="dot"></span>Czerwony dym · Obrażenia</div><p>każdy (w tym sojusznicy), kto wejdzie w ten dym straci 1 PŻ i musi się z niego natychmiast wycofać lub straci kolejny PŻ. Przestaje działać, jeśli ktoś na niego użyje czarnego dymu.</p></div>
+<div class="note"><span class="eyebrow">Uwaga</span><p>Ze względu na przeszłe przypadki podpaleń i puszczania iskier przez <a class="xref" href="#s-3-3">pirotechnikę</a> na larpach terenowych (nawet pirotechnikę dymową) prosimy graczy odgrywających kapłanów i magów o wyposażenie się w adekwatne środki ppoż oraz noszenie ich przy sobie w lnianej torbie na wypadek zaprószenia ognia w terenie.</p></div>
+<p>Po śmierci maga jego zaklęcie się kończy, nawet jeśli świeca jeszcze produkuje dym. Jeśli świeca nadal dymi, pokonany mag ma obowiązek niezwłocznie oddalić się z miejsca walki.</p>
+<h4 class="sub">Magia niebojowa</h4>
+<figure class="ph"><img src="img/24.jpg" alt="" loading="lazy" style="object-position:50% 25%"></figure>
+<p>Gracze grający postacie czarodziejskie mogą używać zaklęć niebojowych poza walką na zasadach uznaniowych i WYSIWYG (What You See Is What You Get). Np. wiedźma może opisać przerażającym głosem jak hipnotyzuje żołnierza, a on może uznać, że zaklęcie było skuteczne i teraz być jej przez jakiś czas posłuszny. A gracz odgrywający ciężką chorobę może uznać się za uleczonego gdy wystarczająco dobitnie będzie nad nim odprawiać modlitwy kapłanka Shallyi. Rodzaj zaklęć i ich skuteczność zależą od tego jak wiarygodnie gracz będzie je rzucał i jak skutecznie uda mu się przekonać współgraczy, że efekt magiczny odniósł skutek.</p>
+<p>Magowie i kapłani mogą również organizować sceny rytuałów i modlitw, które mają podnieść ich wiarygodność, być klimatycznymi scenami dla uczestniczących graczy albo odnieść jakiś zamierzony i uzgodniony wcześniej z MG frakcji skutek.</p>
+</section>
+</article>
+<article class="page" id="s-2-16" data-ch="2" data-num="2.16" data-title="Medycy" hidden><h2 class="ph-h"><span class="num">2.16</span> Medycy</h2>
+<p>Każda frakcja może przed <a class="xref" href="#s-2-7">wyjściem bojowym</a> wybrać <strong class="caps">jedną</strong> osobę, aby pełniła rolę medyka. Medyk podczas jednego wyjścia bojowego może 3 razy wyleczyć do maksymalnego poziomu PŻ i PP dowolną postać poza <a class="xref" href="#s-2-15-3">Potworem</a>. Medyk leczy nawet rannych, którzy stracili wszystkie PŻ.</p>
+</article>
+<article class="page" id="s-2-17" data-ch="2" data-num="2.17" data-title="Noc" hidden><h2 class="ph-h"><span class="num">2.17</span> Noc</h2>
+<p>Od ostatniego <a class="xref" href="#s-2-7">wyjścia bojowego</a> danego dnia <strong class="caps">nie wolno mieć przy sobie ciężkiego pancerza, tarcz, broni dłuższej niż</strong> 110cm <strong class="caps">oraz broni dystansowej</strong>.</p>
+<p><strong class="caps">w trakcie nocy ani w żadnym innym momencie gry nie powinno dochodzić do walki w obozach</strong>.</p>
+</article>
+<article class="page" id="s-2-18" data-ch="2" data-num="2.18" data-title="Wynik gry" hidden><h2 class="ph-h"><span class="num">2.18</span> Wynik gry</h2>
+<figure class="ph"><img src="img/977.jpg" alt="" loading="lazy" style="object-position:50% 40%"></figure>
+<p>Przed finałowym <a class="xref" href="#s-2-7">wyjściem bojowym</a> (sobota wieczór) MG na podstawie przebiegu gry i zdobytych zasobów podsumowują PZ wszystkich frakcji. Od tej pory nie można już zdobywać PZ z zasobów. Od razu po ostatnim wyjściu bojowym MG podsumowują wynik w oparciu o finałowe starcie i ogłaszają wynik. Po grze MG wraz z fabularzystami stronnictw przygotowują podsumowanie fabularne.</p>
+</article>
+<article class="page chap" id="k-3" data-ch="3" data-num="3" data-title="Walka i bezpieczeństwo" hidden><header class="opener"><img src="img/1206.jpg" alt="" loading="lazy" style="object-position:50% 30%"><div class="op-t"><span class="eyebrow">Księga trzecia</span><h2 class="ch-h"><span>3</span> Walka i bezpieczeństwo</h2><p>Słowa bezpieczeństwa, zasady walki, punkty życia i dopuszczona broń.</p></div></header><ol class="ch-list"><li><a href="#s-3-1"><span>3.1</span>Najważniejsze zasady</a></li><li><a href="#s-3-2"><span>3.2</span>Słowa oraz znaki bezpieczeństwa i sterowania grą</a></li><li><a href="#s-3-3"><span>3.3</span>Pirotechnika</a></li><li><a href="#s-3-4"><span>3.4</span>Ogólne zasady walki</a></li><li><a href="#s-3-5"><span>3.5</span>Mechaniczne zasady walki</a></li><li><a href="#s-3-6"><span>3.6</span>Leczenie w obozie</a></li><li><a href="#s-3-7"><span>3.7</span>Jeńcy</a></li><li><a href="#s-3-8"><span>3.8</span>Broń dopuszczona do gry</a></li></ol></article>
+<article class="page" id="s-3-1" data-ch="3" data-num="3.1" data-title="Najważniejsze zasady" hidden><h2 class="ph-h"><span class="num">3.1</span> Najważniejsze zasady</h2>
+<div class="laws">
+<p class="law">Bezpieczeństwo jest najważniejsze!</p>
+<p class="law">Nie bądź dupkiem!</p>
+<p class="law">Wszystko jest tym, na co wygląda!</p>
+<p class="law">Zachowaj Mir!</p>
+</div>
+</article>
+<article class="page" id="s-3-2" data-ch="3" data-num="3.2" data-title="Słowa oraz znaki bezpieczeństwa i sterowania grą" hidden><h2 class="ph-h"><span class="num">3.2</span> Słowa oraz znaki bezpieczeństwa i sterowania grą</h2>
+<div class="words">
+<div class="word go"><span class="w-k">GREEN</span><p>Gracz używający tego słowa proponuje zwiększenie intensywności sceny. W swojej wypowiedzi powinien wyjaśnić, o co dokładnie mu chodzi (np. zasugerować, że proponuje zapasy w zbroi). Jeśli drugi gracz odpowie <strong class="caps">green</strong>, to znaczy, że zgadza się na propozycję.</p></div>
+<div class="word warn"><span class="w-k">YELLOW</span><p>To słowo oznacza, że gracz uważa, że sytuacja zaczyna eskalować ponad jego komfort (np. podczas zapasów w zbroi niechcący uderzono go stalową rękawicą w hełm i chce złapać oddech). Po usłyszeniu tego słowa należy nieco się wycofać, dać drugiej osobie nieco przestrzeni, nie wchodzić głębiej w poruszany temat, nie eskalować konfliktu. Może dotyczyć nie tylko walki, rozmów czy dotyku. <strong class="caps">nie przerywa sceny i jest domyślnym słowem bezpieczeństwa</strong>.</p></div>
+<div class="word stop"><span class="w-k">RED</span><p>Przerywa scenę i zatrzymuje grę. Może być użyty przez każdego uczestnika gry gdy doszło do sytuacji, w której komuś stała się lub może stać się krzywda (fizyczna lub psychiczna). Może być też użyty przez arbitrów do sterowania grą. (np. gdy doszło do poważnego złamania zasad i trzeba zatrzymać walkę). Po usłyszeniu „Red” każdy gracz powinien stanąć w miejscu do wyjaśnienia sytuacji. (dotyczy to również pokonanych graczy idących się wyleczyć lub strzelców zbierających strzały) W trakcie bitwy „Red” obejmuje wszystkich graczy i całe pole walki, a nie tylko miejsce w którym stoi MG. Jeśli gracze nie usłyszeli „Red”, a widzą, że nikt się nie rusza, to powinni stanąć w miejscu i czekać na wznowienie gry.</p></div>
+<div class="word neutral"><span class="w-k">TRZYMAJ MIR</span><p>Przypomnienie, by gracze nie wychodzili z gry, nie chowali współczesnych przedmiotów, nie rozmawiali o tematach nie fabularnych w trakcie i na terenie gry.</p></div>
+<div class="word neutral"><span class="w-k">SKRZYŻOWANE RĘCE</span><p>Oznaczenie, że gracz jest poza grą, np. bo idzie załatwić coś ważnego i nie chce być zatrzymany. Z takim graczem nie wchodzimy w interakcje.</p></div>
+</div>
+</article>
+<article class="page" id="s-3-3" data-ch="3" data-num="3.3" data-title="Pirotechnika" hidden><h2 class="ph-h"><span class="num">3.3</span> Pirotechnika</h2>
+<p>W trakcie gry nie wolno wykorzystywać pirotechniki bez zgody i wiedzy organizacji.</p>
+</article>
+<article class="page" id="s-3-4" data-ch="3" data-num="3.4" data-title="Ogólne zasady walki" hidden><h2 class="ph-h"><span class="num">3.4</span> Ogólne zasady walki</h2>
+<figure class="ph"><img src="img/938.jpg" alt="" loading="lazy" style="object-position:50% 40%"></figure>
+<ul>
+<li>Dostosuj siłę ciosów do celu: przeciwnika bez zbroi uderzaj delikatniej niż tego w pancerzu. Każde trafienie, które jest odpowiednio odegrane, niezależnie od siły, jest uznane za skuteczne.</li>
+<li>Nie uderzaj w twarz, potylicę, szyję, krocze, dłonie i stopy.</li>
+<li>Nie wolno wykonywać dźwigni ani rzutów. Nie wolno napierać ciałem na przeciwnika, by próbować go przewrócić. Nie wolno taranować przeciwników.</li>
+<li>Ciosy powinny być odpowiednio odegrane. „Mizianie” przeciwników bronią lub uderzenie jak „perkusja” nie jest uznane za prawidłowo odegrany cios.</li>
+<li>Pokonani przeciwnicy muszą leżeć lub klęczeć oraz odgrywać rannych. Jeśli stoją lub idą, muszą mieć uniesione ręce na znak tego, że nie biorą udziału w walce.</li>
+<li>Nie wolno chwytać broni przeciwnika.</li>
+<li>Należy unikać walki w trudnym terenie. Gdy do takiej walki dojdzie, arbitrzy i gracze powinni przerwać walkę i przenieść starcie na bezpieczny teren.</li>
+<li>Jeśli dwa wrogie oddziały spotkają się przy skarpie, to przed starciem oddział znajdujący się niżej powinien się cofnąć i umożliwić oddziałowi wyżej zejścia na ich poziom.</li>
+<li>Nie wolno uderzać przeciwnika tarczą lub puklerzem.</li>
+<li>Podczas walki nie wolno prowadzić offowych dyskusji, np. o to, czy ktoś oszukuje, lub liczyć głośno trafień. Takie uwagi proszę zgłaszać do arbitra lub MG.</li>
+<li>Nie wolno walczyć bronią długą (o długości 1,5 m i więcej) jedną ręką. Dłonie na broni muszą być w odstępie przynajmniej 15 cm.</li>
+<li>Gdy jest się rannym, nie wolno szukać i zbierać strzał.</li>
+<li>Nie wolno zabierać sztandarów innych oddziałów. Można natomiast wziąć sztandarowego jako <a class="xref" href="#s-3-7">jeńca</a> razem ze sztandarem.</li>
+<li>Zabronione jest korzystanie z cudzej broni bez pozwolenia (dotyczy to również odstrzeliwania cudzych strzał).</li>
+</ul>
+</article>
+<article class="page" id="s-3-5" data-ch="3" data-num="3.5" data-title="Mechaniczne zasady walki" hidden><h2 class="ph-h"><span class="num">3.5</span> Mechaniczne zasady walki</h2>
+<figure class="ph"><img src="img/954.jpg" alt="" loading="lazy" style="object-position:50% 40%"></figure>
+<ul>
+<li>Każdy gracz ma 1 punkt życia (PŻ).</li>
+<li>Każdy gracz posiadający hełm dostaje dodatkowy 1 PŻ.</li>
+<li>Przeszywka lub pancerz skórzany daje 2 PP, a pancerz stalowy zapewnia 4 PP. Punkty Pancerza nie kumulują się.</li>
+<li>Trafienie bronią do walki wręcz zabiera 1 PŻ lub PP (dotyczy to również rzutek).</li>
+<li>Trafienie bronią strzelecką zabiera 2 PŻ lub PP.</li>
+<li>Jeśli postać została trafiona w miejsce osłonięte pancerzem, to odejmuje sobie stosowną ilość PP. Jeśli postaci skończyły się PP lub otrzymała trafienie w miejsce nie osłonięte pancerzem, to odejmuje sobie PŻ.</li>
+<li>Postać bez PŻ zostaje wyłączona z walki i odgrywa martwą, ciężko ranną lub ucieka z pola na skutek utraty morale.</li>
+<li>Broń palna ignoruje PP i od razu zabiera 1 PŻ.</li>
+<li>Trafienie lub bycie w zasięgu wybuchu granatu natychmiast eliminuje postać z walki.</li>
+<li>Trafienie kulą <a class="xref" href="#s-2-15-1">armatnią</a> natychmiast eliminuje postać z walki. Za trafienie kulą armatnią uznaje się również kontakt z nią po jej odbiciu od podłoża, innego gracza czy elementu terenu. Uznanie tych rykoszetów od ziemi ma na celu zachęcenie obsługi armaty do strzelania niżej i tym samym zmniejszenie ryzyka bezpośredniego trafienia kogoś w głowę.</li>
+<li>Minimalny dystans, z jakiego wolno strzelić z armaty kulą do innego gracza, to 5 m. Kartacz służy do strzelania z bliska i nie ma minimalnego dystansu.</li>
+<li>Efekty obszarowe, jak magiczny dym lub kartacz, zabierają 1 PŻ i ignorują zbroję oraz tarcze.</li>
+<li>Trafienie z garłacza traktuje się tak jak trafienie z każdej innej broni palnej, a nie jak trafienie z kartacza.</li>
+<li>Strzelec może mieć przy sobie łącznie do 9 strzał/bełtów lub łącznie do 12 w przypadku posiadania kołczanu/worka, który umożliwia przechowywanie pocisków lotkami do góry..</li>
+<li>Broń palna nie ignoruje tarcz.</li>
+</ul>
+</article>
+<article class="page" id="s-3-6" data-ch="3" data-num="3.6" data-title="Leczenie w obozie" hidden><h2 class="ph-h"><span class="num">3.6</span> Leczenie w obozie</h2>
+<figure class="ph"><img src="img/691.jpg" alt="" loading="lazy" style="object-position:40% 50%"></figure>
+<p>Gdy postać straci swoje PŻ i zostanie wyłączona z walki, musi udać się do swojego obozu. Po 15 minutach w obozie może wrócić do walki. W ten sposób można również uleczyć brakujące PŻ postaci nie wyłączonej z walki. Zasady <a class="xref" href="#s-2-15">Postaci Specjalnych</a>, <a class="xref" href="#s-2-16">Medyków</a> lub Misji Bojowej mogą oferować alternatywne sposoby leczenia.</p>
+<p>Jeśli wyznaczone zostanie przez organizatorów miejsce dla danego stronnictwa w terenie, to graczom wrogich stronnictw nie wolno się do niego zbliżać na 20m.</p>
+</article>
+<article class="page" id="s-3-7" data-ch="3" data-num="3.7" data-title="Jeńcy" hidden><h2 class="ph-h"><span class="num">3.7</span> Jeńcy</h2>
+<p>Po walce można wziąć rannego przeciwnika w niewolę. Gracz może się na to nie zgodzić (np. mówiąc <strong class="caps">yellow</strong>). Z jeńcem można odegrać scenę, np. negocjacji, tortur lub przekupstwa, a następnie należy mu umożliwić powrót do jego stronnictwa, np. wypuszczając go, zostawić samego, by mógł się sam uwolnić, albo wyrzucając jego ciało poza obozem. Nie można wziąć MG wrogiego stronnictwa do niewoli.</p>
+</article>
+<article class="page" id="s-3-8" data-ch="3" data-num="3.8" data-title="Broń dopuszczona do gry" hidden><h2 class="ph-h"><span class="num">3.8</span> Broń dopuszczona do gry</h2>
+<p>Broń akredytuje graczom przed larpem MG w obozie ich stronnictwa. Dowódca powinien pomóc sprawdzić, czy broń graczy w jego stronnictwie jest bezpieczna. Nie dopuszczamy broni wykonanej z otuliny, niekompletnej, uszkodzonej lub nieestetycznej. Jedynie akredytacja strzelecka odbywa się w obozie organizacji w czwartek od 16:00 do 18:00. Akredytację prowadzi W Morde Strzelił.</p>
+<section class="sub3" id="s-3-8-1"><h3 class="sh"><span class="num">3.8.1</span> Broń do walki wręcz</h3>
+<figure class="ph"><img src="img/1061.jpg" alt="" loading="lazy" style="object-position:50% 50%"></figure>
+<ul>
+<li>Automatycznie dopuszczamy do gry bez akredytacji nieuszkodzoną broń z pianki lateksowej lub PU renomowanych producentów: Epic Armory, Stronghold, Freyhand, Calimacil, Forgotten Dreams, Wyvern, Mytholon, FakeSteel Armory.</li>
+<li>Bronie wykonane własnoręcznie muszą przejść akredytację u MG i być przez niego oznaczone jako bezpieczne.</li>
+<li>Repliki do pchnięć, takie jak sztylety czy noże, muszą mieć miękki sztych.</li>
+<li>Repliki z twardym drzewcem muszą posiadać wytłumienie poniżej części bojowej o długości co najmniej 40 cm i mogą być wykorzystywane jedynie do pchnięć.</li>
+<li>Tarcze muszą być wykonane z pianki lub mieć zabezpieczone ranty.</li>
+</ul>
+</section>
+<section class="sub3" id="s-3-8-2"><h3 class="sh"><span class="num">3.8.2</span> Broń dystansowa</h3>
+<figure class="ph"><img src="img/1190.jpg" alt="" loading="lazy" style="object-position:60% 50%"></figure>
+<p>Do gry dopuszczamy jedynie strzały i bełty IDV oraz kulki NERF. Ze względów estetycznych niedopuszczone są strzałki NERF.</p>
+<p>Dopuszczamy stosowanie broni rzucanej w postaci noży, toporków itp. Broń rzucana nie może mieć rdzenia.</p>
+<p>Do gry dopuszczamy łuki o maksymalnej energii pocisku 27J oraz imitacje kusz o maksymalnej energii pocisku 18J (wg wymogów IDV).</p>
+<p>Dopuszczamy jedynie repliki broni palnej ładowanej odprzodowo kulkami NERF o energii nie przekraczającej 2 J. Broń hukowa może być wykorzystana do odgrywania, ale nie ma zastosowania w walce.</p>
+<p>Przed grą każdy egzemplarz broni dystansowej musi przejść akredytację z pomiarem prędkości wylotowej. Ponadto gracze muszą przed grą wypełnić ankietę strzelecką, do której link będzie udostępniony przez organizatorów.</p>
+</section>
+</article>
+    </div>
+    <div class="col">
+      <nav class="pager" id="pager" aria-label="Poprzednia i następna strona"></nav>
+      <p class="keys">Strzałki ← → na klawiaturze przełączają strony.</p>
+    </div>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Nawigacja">
+  <button class="tab" id="tPrev" type="button" aria-label="Poprzednia strona"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Wstecz</button>
+  <a class="tab" id="tHome" href="#start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Start</a>
+  <button class="tab" id="tToc" type="button" aria-controls="rail" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Spis</button>
+  <a class="tab" id="tCheat" href="#sciagawka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>Ściągawka</a>
+  <button class="tab" id="tNext" type="button" aria-label="Następna strona"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>Dalej</button>
+</nav>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+  const root = document.body;
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rail = $('#rail'), tToc = $('#tToc');
+  function openSheet(){ rail.classList.add('open'); tToc.classList.add('on'); tToc.setAttribute('aria-expanded','true'); const on = rail.querySelector('a.on'); if (on) on.scrollIntoView({block:'center'}); }
+  function closeSheet(){ rail.classList.remove('open'); tToc.classList.remove('on'); tToc.setAttribute('aria-expanded','false'); }
+
+  // version: phone or desktop
+  const autoVer = () => window.matchMedia('(max-width:820px)').matches ? 'mob' : 'desk';
+  function setVer(v, save){
+    root.classList.toggle('v-mob', v === 'mob'); root.classList.toggle('v-desk', v === 'desk');
+    if (v === 'mob') $('#spisHost').appendChild(rail); else $('.shell').insertBefore(rail, $('.shell').firstChild);
+    if (v === 'desk' && current && current.id === 'spis') location.hash = 'start';
+    if (save) store.set('lc-ver', v);
+    closeSheet();
+  }
+  $$('[data-ver]').forEach(b => b.addEventListener('click', () => { setVer(b.dataset.ver, true); window.scrollTo(0,0); }));
+
+  // text size
+  const sizes = [0.95, 1.0625, 1.18, 1.3];
+  let si = parseInt(store.get('lc-fs') || '1', 10); if (!(si >= 0 && si < sizes.length)) si = 1;
+  const applyFs = () => { document.documentElement.style.setProperty('--fs', sizes[si] + 'rem'); store.set('lc-fs', String(si)); };
+  $$('[data-fs]').forEach(b => b.addEventListener('click', () => { si = Math.max(0, Math.min(sizes.length - 1, si + Number(b.dataset.fs))); applyFs(); }));
+  applyFs();
+
+  // desktop: collapsible rail
+  const railToggle = $('#railToggle');
+  function setCollapsed(c){ root.classList.toggle('collapsed', c); railToggle.setAttribute('aria-expanded', String(!c)); store.set('lc-col', c ? '1' : '0'); }
+  railToggle.addEventListener('click', () => setCollapsed(!root.classList.contains('collapsed')));
+  $$('.ng').forEach(d => {
+    if (store.get('lc-ng-' + d.dataset.ch) === '0') d.open = false;
+    d.addEventListener('toggle', () => store.set('lc-ng-' + d.dataset.ch, d.open ? '1' : '0'));
+  });
+
+  // phone: contents sheet
+  tToc.addEventListener('click', () => { location.hash = 'spis'; });
+  $('#sheetClose').addEventListener('click', closeSheet);
+  rail.addEventListener('click', e => { if (e.target.closest('a')) closeSheet(); });
+
+  // pages
+  const pages = $$('#pages > .page');
+  const order = pages.filter(p => p.id !== 'sciagawka' && p.id !== 'spis');
+  const navLinks = $$('#rail a[href^="#"], #quick a');
+  const crumb = $('#crumb'), pager = $('#pager');
+  const chapterName = {}; pages.filter(p => p.classList.contains('chap')).forEach(p => chapterName[p.dataset.ch] = p.dataset.title);
+  const label = p => (p.dataset.num ? p.dataset.num + ' ' : '') + p.dataset.title;
+  let current = null;
+
+  function show(id){
+    let target = id && document.getElementById(id);
+    if (!target) target = $('#start');
+    const page = target.classList.contains('page') ? target : target.closest('.page');
+    if (!page) return;
+    if (page !== current) { pages.forEach(p => p.hidden = p !== page); current = page; }
+    const ch = page.dataset.ch;
+    crumb.textContent = page.id === 'start' ? '' : (ch && !page.classList.contains('chap') ? chapterName[ch] + '  ›  ' : '') + label(page);
+    if (page.id !== 'spis') navLinks.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + page.id));
+    const qOn = $('#quick a.on'); if (qOn) qOn.scrollIntoView({inline:'center', block:'nearest'});
+    const grp = ch && document.querySelector('.ng[data-ch="' + ch + '"]'); if (grp && !grp.open) grp.open = true;
+    const i = order.indexOf(page);
+    const prev = i > 0 ? order[i-1] : null, next = i > -1 && i < order.length - 1 ? order[i+1] : null;
+    pager.innerHTML = (prev ? '<a class="prev" href="#' + prev.id + '"><small>← Poprzednia</small><b>' + esc(label(prev)) + '</b></a>' : '') +
+                      (next ? '<a class="next" href="#' + next.id + '"><small>Następna →</small><b>' + esc(label(next)) + '</b></a>' : '');
+    $('#tPrev').disabled = !prev; $('#tNext').disabled = !next;
+    $('#tPrev').onclick = () => { if (prev) location.hash = prev.id; };
+    $('#tNext').onclick = () => { if (next) location.hash = next.id; };
+    $('#tHome').classList.toggle('on', page.id === 'start');
+    $('#tCheat').classList.toggle('on', page.id === 'sciagawka');
+    tToc.classList.toggle('on', page.id === 'spis');
+    if (target !== page) { target.scrollIntoView({block:'start'}); window.scrollBy(0, -110); target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash'); }
+    else { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); }
+    if (page.id === 'spis') { const on = rail.querySelector('a.on'); if (on) requestAnimationFrame(() => { on.scrollIntoView({block:'center'}); }); }
+    if (page.id !== 'start' && page.id !== 'spis') store.set('lc-last', page.id);
+  }
+
+  const last = store.get('lc-last'), lastPage = last && document.getElementById(last);
+  if (lastPage && lastPage.classList.contains('page')) { $('#resume').hidden = false; $('#resume').href = '#' + last; $('#resumeT').textContent = label(lastPage); }
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') closeSheet();
+    const i = order.indexOf(current);
+    if (e.key === 'ArrowRight' && i > -1 && i < order.length - 1) location.hash = order[i+1].id;
+    if (e.key === 'ArrowLeft' && i > 0) location.hash = order[i-1].id;
+  });
+  let sx = null, sy = null;
+  document.addEventListener('touchstart', e => {
+    if (!root.classList.contains('v-mob') || rail.classList.contains('open') || e.touches.length !== 1 || e.target.closest('.quick')) { sx = null; return; }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
+  document.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    const i = order.indexOf(current);
+    if (dx < 0 && i > -1 && i < order.length - 1) location.hash = order[i+1].id;
+    if (dx > 0 && i > 0) location.hash = order[i-1].id;
+  }, {passive:true});
+
+  window.addEventListener('hashchange', () => show(decodeURIComponent(location.hash.slice(1))));
+  setVer(store.get('lc-ver') || autoVer(), false);
+  setCollapsed(store.get('lc-col') === '1');
+  show(decodeURIComponent(location.hash.slice(1)));
+  window.addEventListener('load', () => { if (current && (!location.hash || location.hash.slice(1) === current.id)) window.scrollTo(0, 0); });
+})();
+</script>
+
+</body>
+</html>
