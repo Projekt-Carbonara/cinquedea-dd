@@ -9,7 +9,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+SC:wght@600;700&display=swap">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}
+.s-btn{margin-left:auto}
+.v-mob .to-desk{margin-left:0}
+.v-desk .s-btn{margin-left:0}
+.search{position:fixed;z-index:60;inset:0;display:flex;flex-direction:column;background:var(--bg);
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+.s-box{max-width:760px;width:100%;margin:0 auto;display:flex;gap:8px;align-items:center}
+.s-box input{flex:1;min-width:0;font:inherit;font-size:1.15rem;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.s-box input:focus{outline:2px solid var(--red);outline-offset:1px}
+.s-res{max-width:760px;width:100%;margin:12px auto 0;overflow:auto;flex:1;padding-bottom:24px}
+.s-hint{color:var(--muted);font-style:italic;padding:8px 2px}
+.hit{display:block;text-decoration:none;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);margin-bottom:8px}
+.hit:hover,.hit:focus{border-color:var(--red)}
+.hit b{font-family:var(--label);color:var(--red);margin-right:6px}
+.hit span{font-weight:600}
+.hit p{margin:4px 0 0;color:var(--muted);font-size:.95rem;hyphens:none}
+mark{background:color-mix(in srgb,var(--gold) 45%,transparent);color:inherit;border-radius:2px;padding:0 1px}
+</style>
 <style>
 /* Layout: a rulebook read page by page. Desktop: top bar + quick-info menu, collapsible contents rail, one page at a time with a pager. Phone: full-width page, scrollable quick menu, bottom tab bar, contents as a sheet, swipe between pages. */
 :root{
@@ -251,6 +268,7 @@ a.xref:hover{color:var(--red)}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
     <a class="brand" href="#start"><img class="logo-s" src="img/logo-s.png" alt="">La Cinquedea</a>
     <span class="crumb" id="crumb"></span>
+    <button class="ib s-btn" id="searchBtn" type="button" aria-label="Szukaj w dokumencie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     <div class="fsz only-desk" role="group" aria-label="Rozmiar tekstu">
       <button class="ib txt" data-fs="-1" type="button" aria-label="Mniejszy tekst">A−</button>
       <button class="ib txt" data-fs="1" type="button" aria-label="Większy tekst">A+</button>
@@ -762,6 +780,77 @@ a.xref:hover{color:var(--red)}
   setCollapsed(store.get('lc-col') === '1');
   show(decodeURIComponent(location.hash.slice(1)));
   window.addEventListener('load', () => { if (current && (!location.hash || location.hash.slice(1) === current.id)) window.scrollTo(0, 0); });
+})();
+</script>
+
+<div class="search" id="search" hidden role="dialog" aria-label="Wyszukiwarka">
+  <div class="s-box">
+    <input id="q" type="search" placeholder="Szukaj, np. hełm, kartacz, medyk…" autocomplete="off" aria-label="Szukana fraza">
+    <button class="ib" id="searchClose" type="button" aria-label="Zamknij wyszukiwarkę"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="s-res" id="results"><p class="s-hint">Wpisz co najmniej 2 litery. Polskie znaki nie są wymagane.</p></div>
+</div>
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function textOf(el, dropSel){
+    const c = el.cloneNode(true);
+    c.querySelectorAll(dropSel).forEach(x => x.remove());
+    c.querySelectorAll('p,li,div,h2,h3,h4,dt,dd,td,figcaption,.eyebrow,.lk,.rk,.w-k,.code').forEach(x => x.append(' '));
+    return c.textContent.replace(/\s+/g,' ').trim();
+  }
+  const index = [];
+  document.querySelectorAll('#pages > .page').forEach(p => {
+    if (p.id === 'start' || p.id === 'spis') return;
+    const title = p.dataset.title || '';
+    const text = textOf(p, '.ph-h,.sub3,.opener');
+    index.push({ id:p.id, num:p.dataset.num || '', title, text });
+    p.querySelectorAll('.sub3').forEach(s => {
+      const h = s.querySelector('.sh'); const num = h.querySelector('.num').textContent;
+      index.push({ id:s.id, num, title:h.textContent.replace(num,'').trim(), text:textOf(s, '.sh') });
+    });
+  });
+  index.forEach(e => { e.n = norm(e.text); e.nt = norm(e.title); });
+  const search = $('#search'), q = $('#q'), results = $('#results');
+  function hl(orig, n, terms){
+    const marks = [];
+    terms.forEach(t => { let i = n.indexOf(t); while (i > -1) { marks.push([i, i + t.length]); i = n.indexOf(t, i + t.length); } });
+    marks.sort((a,b) => a[0]-b[0]);
+    let out = '', p = 0;
+    for (const [a,b] of marks) { if (a < p) continue; out += esc(orig.slice(p,a)) + '<mark>' + esc(orig.slice(a,b)) + '</mark>'; p = b; }
+    return out + esc(orig.slice(p));
+  }
+  function run(){
+    const raw = q.value.trim(); const terms = norm(raw).split(/\s+/).filter(t => t.length >= 2);
+    if (!terms.length) { results.innerHTML = '<p class="s-hint">Wpisz co najmniej 2 litery. Polskie znaki nie są wymagane.</p>'; return; }
+    const hits = index.map(e => {
+      if (!terms.every(t => e.n.includes(t) || e.nt.includes(t))) return null;
+      let score = 0; terms.forEach(t => { if (e.nt.includes(t)) score += 10; let i = e.n.indexOf(t); while (i > -1) { score++; i = e.n.indexOf(t, i + 1); } });
+      return { e, score };
+    }).filter(Boolean).sort((a,b) => b.score - a.score);
+    if (!hits.length) { results.innerHTML = '<p class="s-hint">Nic nie znaleziono dla „' + esc(raw) + '”. Spróbuj krótszego słowa, np. „zas” zamiast „zasobów”.</p>'; return; }
+    results.innerHTML = '<p class="s-hint">Wyniki: ' + hits.length + '</p>' + hits.map(({e}) => {
+      const first = terms.map(t => e.n.indexOf(t)).filter(i => i > -1).sort((a,b) => a-b)[0];
+      const i = first === undefined ? 0 : first;
+      const a = Math.max(0, i - 60), b = Math.min(e.text.length, i + 140);
+      const snip = e.text ? (a ? '…' : '') + hl(e.text.slice(a,b), e.n.slice(a,b), terms) + (b < e.text.length ? '…' : '') : '';
+      return '<a class="hit" href="#' + e.id + '"><b>' + esc(e.num) + '</b><span>' + hl(e.title, e.nt, terms) + '</span>' + (snip ? '<p>' + snip + '</p>' : '') + '</a>';
+    }).join('');
+  }
+  q.addEventListener('input', run);
+  search.addEventListener('touchstart', e => e.stopPropagation(), {passive:true});
+  search.addEventListener('touchend', e => e.stopPropagation(), {passive:true});
+  function openSearch(o){ search.hidden = !o; document.documentElement.style.overflow = o ? 'hidden' : ''; if (o) { q.focus(); q.select(); } }
+  $('#searchBtn').addEventListener('click', () => openSearch(true));
+  $('#searchClose').addEventListener('click', () => openSearch(false));
+  results.addEventListener('click', e => { if (e.target.closest('a')) openSearch(false); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { const f = results.querySelector('a.hit'); if (f) { openSearch(false); location.hash = f.getAttribute('href').slice(1); } } });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !search.hidden) { e.stopPropagation(); openSearch(false); }
+    if ((e.key === '/' || (e.key === 'k' && (e.ctrlKey || e.metaKey))) && search.hidden && !e.target.closest('input,textarea')) { e.preventDefault(); openSearch(true); }
+  }, true);
 })();
 </script>
 
