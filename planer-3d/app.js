@@ -328,7 +328,7 @@ async function zbudujObiekty() {
     const g = new THREE.Group(); g.add(wewn);
     const p = xz(t.lat, t.lng);
     g.position.set(p.x, wysXZ(p.x, p.z), p.z);
-    g.rotation.y = -(t.rot || 0) * Math.PI / 180;
+    g.rotation.y = Math.PI - (t.rot || 0) * Math.PI / 180;     // wejście modelu (−z) w stronę przedsionka z planu (+py)
     g.userData = { rodzaj: 'namiot', t };
     grupaObiekty.add(g);
     if (t.name) { const e = etykieta(t.name, 'nm'); e.position.set(p.x, g.position.y + 3.8 * sY, p.z); e.userData.nm = 1; grupaEtykiety.add(e); }
