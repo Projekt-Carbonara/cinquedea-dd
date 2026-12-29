@@ -1,13 +1,25 @@
-# Widok 3D obozu (dodatek do Planera terenu)
+# Planer obozu 3D
 
-Moduł pokazuje plan z Planera terenu w 3D: zdjęcie satelitarne na rzeźbie terenu, granice obozów i terenu,
-drogi i ścieżki, strefy odciągów, namioty jako modele 3D w wymiarach z planu, bramy (wejścia) i punkty terenu.
-Tryby: **Plan 2D**, **3D** (obracanie, przybliżanie) i **Spacer** (pierwsza osoba, WASD / strzałki).
-Klik w namiot pokazuje jego dane; dwuklik w teren zaczyna spacer w tym miejscu.
+Samodzielny planer obozu na zdjęciu satelitarnym z widokiem 3D i spacerem.
 
-- Bez parametrów strona pokazuje przykładowy plan (`demo.json`, dane testowe).
-- W Planerze terenu otwiera się z przycisku „Widok 3D” w oknie mapy. Dane przychodzą z okna mapy przez
-  `postMessage` (typ `w3d-dane`) i nie są nigdzie wysyłane. Instrukcja instalacji: `apps-script/Widok3D.gs`.
+**Plan (edycja)** – mapa Leaflet (zdjęcie Esri lub OpenStreetMap), wyszukiwanie miejsca (nazwa lub współrzędne):
+- obozy: nazwa, kolor, granice rysowane na mapie, powierzchnia i zajętość,
+- namioty z katalogu (pawilon, pawilon dwumasztowy, stożek, saxon, buda, soldier, kwadrat, wiata, inny):
+  przeciąganie, obrót (czerwony uchwyt lub suwak), wymiary, odciągi z odległością, przedsionek,
+  duplikowanie i usuwanie; ostrzeżenie, gdy namiot wchodzi w odciągi innego,
+- bramy obozów, ścieżki z szerokością, strefy (parking, organizatorzy, granica terenu), punkty (ToiToi,
+  prysznic, woda, niebezpieczne miejsce),
+- Cofnij (Ctrl+Z), automatyczny zapis w przeglądarce, Zapisz plik / Wczytaj plik (.json), Nowy plan.
+
+**3D**, **Z góry**, **Spacer** – zdjęcie na rzeźbie terenu, namioty jako modele 3D w wymiarach z planu.
+Widok 3D otwiera się na tym fragmencie, który był widoczny na planie. Klik w namiot pokazuje jego dane
+(„Edytuj” wraca do planu), dwuklik w teren zaczyna spacer.
+
+Na start ładuje się przykładowy plan (`demo.json`, dane testowe); „Nowy plan” go czyści.
+
+Format pliku jest ten sam co dane z Planera terenu w Arkuszach. W Arkuszach strona otwiera się też jako sam
+podgląd 3D z przycisku „Widok 3D” w oknie mapy (`?osadzony=1`, dane przez `postMessage`, typ `w3d-dane`);
+instrukcja instalacji: `apps-script/Widok3D.gs`.
 
 ## Źródła
 - Zdjęcie: Esri World Imagery (kafelki pobierane na żywo).
@@ -15,4 +27,4 @@ Klik w namiot pokazuje jego dane; dwuklik w teren zaczyna spacer w tym miejscu.
   do siatki 161×161 i wygładzone. To model powierzchni (z koronami drzew), rozdzielczość ok. 30 m:
   szacunek z dokładnością kilku metrów. Poza tym obszarem moduł próbuje kafelków Terrarium (AWS Open Data).
 - Modele namiotów (`modele/*.glb`): z Lagerplanera, udostępnione przez autora do swobodnego użytku.
-- three.js (MIT) z cdn.jsdelivr.net.
+- three.js (MIT) i Leaflet (BSD-2) z cdn.jsdelivr.net. Wyszukiwanie miejsc: Nominatim (OpenStreetMap).

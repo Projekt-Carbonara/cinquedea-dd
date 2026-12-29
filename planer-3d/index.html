@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Widok 3D obozu – Planer terenu</title>
+<title>Planer obozu 3D</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <meta name="robots" content="noindex">
 <style>
 :root{--ink:#1f2937;--mut:#667085;--line:#e1e4e8;--acc:#1a73e8;--bg:#fff}
@@ -36,6 +37,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 #info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0}
 #info dt{color:var(--mut)}#info dd{margin:0}
 #info .r{display:flex;gap:6px;margin-top:10px}
+body:not(.samodzielny) .pe{display:none}
 #stopka{position:absolute;right:8px;bottom:6px;z-index:15;font-size:11px;color:#344054;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 8px;max-width:calc(100% - 16px)}
 #spacerHUD{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:16;display:none;align-items:center;gap:10px;background:rgba(31,41,55,.92);color:#fff;border-radius:999px;padding:6px 8px 6px 16px}
 #spacerHUD button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px}
@@ -48,6 +50,53 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .etk.oboz{font-size:14px;padding:2px 8px;border-radius:6px;text-shadow:none;color:#fff}
 .etk.nm{font-weight:500;font-size:11px}
 body.spacer #obozy,body.spacer #info{display:none!important}
+/* planer (edycja na mapie) */
+#plan{position:absolute;left:0;right:0;bottom:0;top:var(--th,48px);z-index:30;display:none;background:#fff}
+body.plan #plan{display:flex}
+body.plan .p3,body.plan #stopka{display:none!important}
+.pp{display:none!important}
+body.plan .pp{display:flex!important}
+body:not(.samodzielny) #vpl{display:none}
+#bok{width:280px;flex:none;overflow:auto;border-right:1px solid var(--line);padding:10px 12px 40px;display:flex;flex-direction:column;gap:6px}
+#bok h2{font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.03em}
+#bok h2:first-child{margin-top:0}
+#bok .r{display:flex;gap:6px;flex-wrap:wrap}
+#bok select,#bok input[type=text],#bok input[type=number]{height:32px;border:1px solid #cbd2d9;border-radius:8px;padding:0 8px;background:#fff;width:100%}
+#bok button.on{background:#e8f0fe;border-color:var(--acc);color:#174ea6;font-weight:600}
+#bok button:disabled{opacity:.5;cursor:default}
+#bok small{color:var(--mut)}
+.kat{display:flex;align-items:center;gap:8px;width:100%;text-align:left;height:30px}
+.kat i{flex:none;width:12px;height:12px;border:1px solid rgba(0,0,0,.3)}
+#katalog,#punkty{display:flex;flex-direction:column;gap:4px}
+#kolizje{display:none;background:#fef3f2;border:1px solid #fecdca;color:#b42318;border-radius:8px;padding:6px 8px}
+#edycja{display:none;border:1px solid var(--acc);border-radius:10px;padding:8px 10px;background:#f8fbff;margin-top:6px}
+#edycja h3{margin:0 0 6px;font-size:14px}
+#edycja label{display:flex;flex-direction:column;gap:2px;margin-bottom:6px;color:#475467}
+#edycja label.chk{flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:8px}
+#edycja label.chk input{width:16px;height:16px}
+#edycja label span{float:right;color:var(--ink);font-weight:600}
+#edycja input[type=range]{width:100%}
+#edycja input[type=color]{width:60px;height:30px;padding:0;border:1px solid #cbd2d9;border-radius:6px}
+#edycja .r{margin-top:6px}
+button.del{color:#b42318;border-color:#fda29b}
+#mapwrap{position:relative;flex:1}
+#mapa{position:absolute;inset:0}
+#podpBox{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:800;display:none;align-items:center;gap:8px;background:#1f2937;color:#fff;border-radius:10px;padding:6px 6px 6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 20px)}
+#podpBox button{height:28px;border:0}
+#podpOk{background:var(--acc);color:#fff;font-weight:600}
+#stan{color:var(--mut);font-size:12px}
+#stan.zle{color:#b42318;font-weight:600}
+#szukaj{height:32px;border:1px solid #cbd2d9;border-radius:8px;padding:0 8px;width:200px}
+.vx{background:#ffeb3b;border:2px solid #1f2937;border-radius:3px;cursor:move}
+.rh{background:#d92d20;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #d92d20;cursor:grab}
+.tlab span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 11px/1 system-ui,sans-serif;color:#fff;background:rgba(31,41,55,.78);padding:3px 5px;border-radius:5px;cursor:move}
+.daleko .tlab span{font-size:0;padding:4px;border-radius:50%;background:#fff;border:2px solid #1f2937}
+.enb span,.pk span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:700 11px/1 system-ui,sans-serif;color:#fff;padding:4px 6px;border-radius:6px;border:2px solid #fff;cursor:move;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pk span{border-radius:50%;min-width:24px;text-align:center;padding:5px 4px}
+.leaflet-tooltip.tt{background:rgba(255,255,255,.88);border:0;box-shadow:none;font-weight:600;color:#1f2937;padding:1px 6px}
+.leaflet-tooltip.tto{font-size:13px}
+.leaflet-tooltip.tt:before{display:none}
+@media (max-width:720px){#plan{flex-direction:column-reverse}#bok{width:auto;max-height:42%;border-right:0;border-top:1px solid var(--line)}#szukaj{width:130px}}
 @media (max-width:720px){#obozy{top:auto;bottom:34px;max-height:30%;width:180px}#info{top:auto;bottom:34px;width:calc(100% - 210px)}#top input[type=range]{width:80px}}
 @media (prefers-reduced-motion:reduce){.sp{animation:none}}
 </style>
@@ -56,20 +105,47 @@ body.spacer #obozy,body.spacer #info{display:none!important}
 <div id="ladowanie"><div class="sp"></div><div id="ldt">Wczytuję widok 3D…</div></div>
 <div id="scena"></div>
 <div id="top">
-  <b>Widok 3D obozu</b>
+  <b>Planer obozu 3D</b>
   <div class="seg" role="group" aria-label="Rodzaj widoku">
-    <button id="v2d">Plan 2D</button><button id="v3d" class="on">3D</button><button id="vsp">Spacer</button>
+    <button id="vpl">Plan (edycja)</button><button id="v3d" class="on">3D</button><button id="v2d">Z góry</button><button id="vsp">Spacer</button>
   </div>
-  <label title="Przewyższenie rzeźby terenu (1 = rzeczywiste)">Rzeźba ×<span id="przv">1,5</span><input id="przew" type="range" min="1" max="3" step="0.25" value="1.5"></label>
-  <label><input id="opNazwy" type="checkbox" checked>Podpisy</label>
-  <label><input id="opOdc" type="checkbox" checked>Odciągi</label>
+  <span class="pp" style="gap:6px;align-items:center"><input id="szukaj" type="search" placeholder="Szukaj miejsca lub 50.403, 19.410" aria-label="Szukaj miejsca"><button id="szukajB">Szukaj</button></span>
+  <span class="pp" style="gap:6px;align-items:center"><button id="cofnij" title="Ctrl+Z">Cofnij</button><button id="zapiszPlik" title="Pobierz plan jako plik .json">Zapisz plik</button><button id="wczytaj">Wczytaj plik</button><button id="nowy">Nowy plan</button><input id="plik" type="file" accept=".json,application/json" hidden></span>
+  <span class="pp" id="stan"></span>
+  <label class="p3" title="Przewyższenie rzeźby terenu (1 = rzeczywiste)">Rzeźba ×<span id="przv">1,5</span><input id="przew" type="range" min="1" max="3" step="0.25" value="1.5"></label>
+  <label class="p3"><input id="opNazwy" type="checkbox" checked>Podpisy</label>
+  <label class="p3"><input id="opOdc" type="checkbox" checked>Odciągi</label>
   <button id="wroc" hidden>Wróć do planu</button>
 </div>
 <div id="obozy" class="pan"><h2>Obozy</h2><div id="lista"></div></div>
-<div id="info" class="pan"><h2 id="infoT"></h2><dl id="infoD"></dl><div class="r"><button id="infoSp">Wejdź tutaj</button><button id="infoX">Zamknij</button></div></div>
+<div id="info" class="pan"><h2 id="infoT"></h2><dl id="infoD"></dl><div class="r"><button id="infoSp">Wejdź tutaj</button><button id="infoEd" class="pe">Edytuj</button><button id="infoX">Zamknij</button></div></div>
+<div id="plan">
+  <div id="bok">
+    <h2>Obóz</h2>
+    <select id="oboz" aria-label="Obóz"></select>
+    <div class="r"><button id="nowyOb">+ Nowy obóz</button><button id="gran" data-n="granice">Rysuj granice</button><button id="brama" data-n="brama">Brama</button></div>
+    <small id="obStat"></small>
+    <h2>Namioty</h2>
+    <small>Wybierz rodzaj i kliknij na mapie.</small>
+    <div id="katalog"></div>
+    <div id="kolizje" role="status"></div>
+    <div id="edycja"></div>
+    <h2>Ścieżki i teren</h2>
+    <div class="r"><button id="sciezka" data-n="sciezka">Ścieżka</button><label style="display:flex;align-items:center;gap:4px;color:#475467">szer.<input id="sciezkaW" type="number" value="1" min="0.5" step="0.5" style="width:64px"> m</label></div>
+    <button id="strefa" data-n="strefa">Strefa (parking, organizatorzy…)</button>
+    <h2>Punkty</h2>
+    <div id="punkty"></div>
+    <h2>Widok</h2>
+    <button id="dopasuj">Pokaż cały plan</button>
+    <small>Plan zapisuje się sam w tej przeglądarce. Żeby przenieść go na inny komputer, użyj „Zapisz plik”. Skróty: Ctrl+Z cofa, Esc przerywa rysowanie, Delete usuwa zaznaczone.</small>
+  </div>
+  <div id="mapwrap"><div id="mapa"></div><div id="podpBox"><span id="podp"></span><button id="podpOk">Gotowe</button><button id="podpX">Anuluj</button></div></div>
+</div>
 <div id="spacerHUD"><span id="spT">WASD lub strzałki – ruch, przeciągnij – rozglądanie, Shift – bieg</span><button id="spX">Wyjdź (Esc)</button></div>
 <div id="pad"><span></span><button data-k="f" aria-label="Naprzód">▲</button><span></span><button data-k="l" aria-label="W lewo">◀</button><button data-k="b" aria-label="Wstecz">▼</button><button data-k="r" aria-label="W prawo">▶</button></div>
 <div id="stopka">Zdjęcie: Esri World Imagery · Teren: Copernicus GLO-30 (szacunek, ±3 m) · Modele namiotów: Lagerplaner</div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="plan.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>

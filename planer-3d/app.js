@@ -143,7 +143,7 @@ function pole(P) { let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i
 function normalizuj(d) {
   d = d || {};
   const out = { camps: [], tents: [], ents: [], pths: [], teren: { areas: [], pois: [] }, own: d.own || '', widok: d.widok || null };
-  (d.camps || []).forEach((c, i) => out.camps.push({ id: c.id, name: c.name || ('Obóz ' + (i + 1)), granice: c.granice || { pts: [], closed: false }, kol: KOLORY[i % KOLORY.length] }));
+  (d.camps || []).forEach((c, i) => out.camps.push({ id: c.id, name: c.name || ('Obóz ' + (i + 1)), granice: c.granice || { pts: [], closed: false }, kol: c.kol || KOLORY[i % KOLORY.length] }));
   out.tents = (d.tents || []).filter((t) => isFinite(t.lat) && isFinite(t.lng));
   out.ents = (d.ents || []).filter((e) => isFinite(e.lat));
   out.pths = (d.pths || []).filter((p) => p.pts && p.pts.length > 1);
@@ -432,6 +432,7 @@ function info(t) {
   const p = xz(t.lat, t.lng);
   wiersz('Wysokość terenu', Math.round(H(t.lat, t.lng)) + ' m n.p.m.');
   $('infoSp').onclick = () => spacerStart(p.x, p.z + 6, 0);
+  $('infoEd').onclick = () => { naPlan(); window.PLAN.edytuj(t.id); };
   $('info').style.display = 'block';
 }
 const fmt = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
@@ -440,7 +441,7 @@ const fmt = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 function ustawTryb(t) {
   if (tryb === 'sp' && t !== 'sp') spacerStop();
   tryb = t;
-  ['v2d', 'v3d', 'vsp'].forEach((id) => $(id).classList.toggle('on', id === { '2d': 'v2d', '3d': 'v3d', sp: 'vsp' }[t]));
+  zaznacz({ '2d': 'v2d', '3d': 'v3d', sp: 'vsp' }[t]);
   if (t === '2d') {
     sterowanie.enableRotate = false; sterowanie.maxPolarAngle = 0.0001; sterowanie.minPolarAngle = 0;
     const c = sterowanie.target, d = kamera.position.distanceTo(c);
@@ -454,14 +455,15 @@ function ustawTryb(t) {
     spacerStart(c.x, c.z, Math.atan2(kamera.position.x - c.x, kamera.position.z - c.z));
   }
 }
-$('v2d').onclick = () => ustawTryb('2d');
-$('v3d').onclick = () => ustawTryb('3d');
-$('vsp').onclick = () => ustawTryb('sp');
+function zaznacz(id) { ['vpl', 'v2d', 'v3d', 'vsp'].forEach((k) => $(k).classList.toggle('on', k === id)); }
+$('v2d').onclick = () => przelacz('2d');
+$('v3d').onclick = () => przelacz('3d');
+$('vsp').onclick = () => przelacz('sp');
 
 // Spacer: pierwsza osoba, wysokość oczu 1,7 m nad terenem.
 const SP = { on: false, x: 0, z: 0, yaw: 0, pitch: 0, klaw: new Set(), pad: new Set(), drag: null };
 function spacerStart(x, z, yaw) {
-  tryb = 'sp'; ['v2d', 'v3d', 'vsp'].forEach((id) => $(id).classList.toggle('on', id === 'vsp'));
+  tryb = 'sp'; zaznacz('vsp');
   Object.assign(SP, { on: true, x, z, yaw: yaw || 0, pitch: -0.05 });
   sterowanie.enabled = false; lotA = null;
   document.body.classList.add('spacer');
@@ -478,7 +480,7 @@ function spacerStop() {
   const y = wysXZ(SP.x, SP.z);
   sterowanie.target.set(SP.x, y, SP.z);
   kamera.position.set(SP.x + 25, y + 30, SP.z + 35);
-  tryb = '3d'; ['v2d', 'v3d', 'vsp'].forEach((id) => $(id).classList.toggle('on', id === 'v3d'));
+  tryb = '3d'; zaznacz('v3d');
   sterowanie.enableRotate = true; sterowanie.maxPolarAngle = Math.PI * 0.47;
 }
 $('spX').onclick = () => spacerStop();
@@ -544,6 +546,7 @@ $('opOdc').onchange = () => { if (D) rysujPlan(); };
 const zegar = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(0.1, zegar.getDelta());
+  if (document.body.classList.contains('plan')) return;
   if (lotA) {
     const k = Math.min(1, (performance.now() - lotA.t0) / 900), e = 1 - (1 - k) ** 3;
     sterowanie.target.lerpVectors(lotA.c0, lotA.cel, e); kamera.position.lerpVectors(lotA.p0, lotA.poz, e);
@@ -575,29 +578,73 @@ renderer.setAnimationLoop(() => {
 });
 
 // ---------------- start ----------------
-async function zaladuj(dane) {
-  $('ladowanie').style.display = 'flex'; $('ldt').textContent = 'Przygotowuję teren…';
+// Wczytanie planu do sceny. Gdy nowy plan mieści się w już pobranym terenie, teren zostaje (bez ponownego pobierania).
+async function zaladuj(dane, opc) {
+  opc = opc || {};
+  $('ladowanie').style.display = 'flex'; $('ldt').textContent = 'Przygotowuję teren…'; $('ladowanie').querySelector('.sp').style.display = '';
   info(null); if (SP.on) spacerStop();
   D = normalizuj(dane);
   const P = wszystkiePunkty(D);
-  if (!P.length) { $('ldt').textContent = 'W planie nie ma jeszcze żadnych obiektów. Narysuj granice obozu albo postaw namiot i otwórz widok 3D ponownie.'; $('ladowanie').querySelector('.sp').style.display = 'none'; return; }
+  if (opc.obszar) { const o = opc.obszar, r = Math.min(150, o.szer / 2 || 60), dla = r / KM, dln = r / (KM * Math.cos(o.lat * Math.PI / 180)); P.push([o.lat - dla, o.lng - dln], [o.lat + dla, o.lng + dln]); }
+  if (!P.length) { $('ldt').textContent = 'W planie nie ma jeszcze żadnych obiektów. Narysuj granice obozu albo postaw namiot i otwórz widok 3D ponownie.'; $('ladowanie').querySelector('.sp').style.display = 'none'; return false; }
   let s = 90, n = -90, w = 180, e = -180;
   P.forEach((q) => { s = Math.min(s, q[0]); n = Math.max(n, q[0]); w = Math.min(w, q[1]); e = Math.max(e, q[1]); });
-  const lat0 = (s + n) / 2, co = Math.cos(lat0 * Math.PI / 180), dLat = MARGINES / KM, dLng = MARGINES / (KM * co);
-  O = { lat: lat0, lng: (w + e) / 2, co };
-  BB = { s: s - dLat, n: n + dLat, w: w - dLng, e: e + dLng };
-  satCanvas = texCanvas = null; if (tex) { tex.dispose(); tex = null; }
-  const [h] = await Promise.all([wczytajWysokosci(), wczytajZdjecie()]);
-  H = h;
-  const own = D.camps.find((o) => o.id === D.own && o.granice.pts.length);
-  const c0 = own ? own.granice.pts[0] : [O.lat, O.lng];
-  H0 = H(c0[0], c0[1]);
+  const lat0 = (s + n) / 2, co = Math.cos(lat0 * Math.PI / 180), z = 25 / KM, zl = 25 / (KM * co);
+  const mieści = BB && H && satCanvas && s - z >= BB.s && n + z <= BB.n && w - zl >= BB.w && e + zl <= BB.e;
+  if (!mieści) {
+    const dLat = MARGINES / KM, dLng = MARGINES / (KM * co);
+    O = { lat: lat0, lng: (w + e) / 2, co };
+    BB = { s: s - dLat, n: n + dLat, w: w - dLng, e: e + dLng };
+    satCanvas = texCanvas = null; if (tex) { tex.dispose(); tex = null; }
+    const [h] = await Promise.all([wczytajWysokosci(), wczytajZdjecie()]);
+    H = h;
+    const own = D.camps.find((o) => o.id === D.own && o.granice.pts.length) || D.camps.find((o) => o.granice.pts.length);
+    const c0 = own ? own.granice.pts[0] : [O.lat, O.lng];
+    H0 = H(c0[0], c0[1]);
+  }
   $('ldt').textContent = 'Stawiam namioty…';
-  rysujPlan(); zbudujTeren(); lista();
+  rysujPlan(); if (!mieści) zbudujTeren(); lista();
   await zbudujObiekty();
   $('ladowanie').style.display = 'none';
+  if (opc.obszar) {
+    const c = xz(opc.obszar.lat, opc.obszar.lng), d = Math.max(25, Math.min(400, opc.obszar.szer * 0.75));
+    const cel = new THREE.Vector3(c.x, wysXZ(c.x, c.z), c.z);
+    if (!mieści) { sterowanie.target.copy(cel); kamera.position.set(cel.x, cel.y + 300, cel.z + 300); }
+    lot(cel, new THREE.Vector3(cel.x + d * 0.45, cel.y + d * 0.6, cel.z + d * 0.65));
+    return true;
+  }
   sterowanie.target.set(0, 0, 0); kamera.position.set(0, 400, 500);
+  const own = D.camps.find((o) => o.id === D.own && o.granice.pts.length);
   if (own) pokaz(own.granice.pts); else pokaz(P, Math.max(120, (n - s) * KM * 1.1));
+  return true;
+}
+
+// ---------------- samodzielny planer: przełączanie plan ↔ 3D ----------------
+function naPlan() {
+  if (SP.on) spacerStop();
+  info(null);
+  document.body.classList.add('plan'); zaznacz('vpl'); wysokoscPaska();
+  window.PLAN.odswiez();
+}
+async function przelacz(t) {
+  if (!embedded && document.body.classList.contains('plan')) {
+    const st = window.PLAN.stan(), ob = window.PLAN.widok();
+    document.body.classList.remove('plan');
+    const ok = await zaladuj(st, { obszar: ob }).catch((err) => { $('ldt').textContent = 'Nie udało się wczytać widoku 3D: ' + err.message; return false; });
+    if (!ok) { setTimeout(naPlan, 2500); return; }
+    if (t === 'sp') { const c = xz(ob.lat, ob.lng); spacerStart(c.x, c.z + 12, 0); return; }
+    if (t === '3d') { zaznacz('v3d'); tryb = '3d'; sterowanie.enableRotate = true; sterowanie.maxPolarAngle = Math.PI * 0.47; return; }
+  }
+  ustawTryb(t);
+}
+function wysokoscPaska() { document.documentElement.style.setProperty('--th', $('top').offsetHeight + 'px'); }
+addEventListener('resize', wysokoscPaska);
+function pokazNamiot3D(t) {
+  przelacz('3d').then(() => {
+    const p = xz(t.lat, t.lng), cel = new THREE.Vector3(p.x, wysXZ(p.x, p.z), p.z), d = Math.max(14, Math.max(+t.w || 3, +t.h || 3) * 2.2);
+    lot(cel, new THREE.Vector3(cel.x + d * 0.45, cel.y + d * 0.55, cel.z + d * 0.7));
+    const tt = D.tents.find((x) => x.id === t.id); if (tt) info(tt);
+  });
 }
 
 if (embedded) {
@@ -610,8 +657,12 @@ if (embedded) {
   rodzic.postMessage({ typ: 'w3d-gotowy' }, '*');
   setTimeout(() => { if (!D) $('ldt').textContent = 'Czekam na plan z edytora mapy…'; }, 4000);
 } else {
-  fetch('demo.json').then((r) => r.json()).then((d) => {
-    zaladuj(d);
-    $('stopka').textContent = 'Przykładowy plan (dane testowe). Zdjęcie: Esri World Imagery · Teren: Copernicus GLO-30 (szacunek, ±3 m) · Modele namiotów: Lagerplaner';
-  });
+  // Samodzielny planer: najpierw plan na mapie, widok 3D na żądanie.
+  document.body.classList.add('plan', 'samodzielny'); zaznacz('vpl'); wysokoscPaska();
+  $('ladowanie').style.display = 'none';
+  $('vpl').onclick = naPlan;
+  const demo = await fetch('demo.json').then((r) => r.json()).catch(() => null);
+  window.PLAN.init(demo);
+  window.PLAN.do3D = pokazNamiot3D;
+  wysokoscPaska();
 }
