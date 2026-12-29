@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widok 3D obozu – Planer terenu</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#1f2937;--mut:#667085;--line:#e1e4e8;--acc:#1a73e8;--bg:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#9db7cf}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;height:32px;padding:0 11px;border:1px solid #cbd2d9;border-radius:8px;background:#fff;white-space:nowrap}
+button:hover{background:#f3f4f6}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#scena{position:absolute;inset:0}
+#scena canvas{display:block;touch-action:none}
+#top{position:absolute;top:0;left:0;right:0;min-height:48px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);z-index:20}
+#top b{font-size:14px;margin-right:4px}
+.seg{display:flex;border:1px solid #cbd2d9;border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;height:30px}
+.seg button+button{border-left:1px solid #cbd2d9}
+.seg button.on{background:var(--acc);color:#fff;font-weight:600}
+#top label{display:flex;align-items:center;gap:6px;color:#475467;white-space:nowrap}
+#top input[type=range]{width:110px}
+#top input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
+#wroc{margin-left:auto;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#wroc:hover{background:#1765cc}
+.pan{position:absolute;z-index:15;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 14px rgba(16,24,40,.14);padding:10px 12px}
+#obozy{left:10px;top:62px;width:210px;max-height:calc(100% - 140px);overflow:auto}
+#obozy h2,#info h2{font-size:12px;font-weight:600;color:var(--mut);margin:0 0 6px}
+#obozy button{display:flex;width:100%;align-items:center;gap:8px;border:0;height:auto;min-height:32px;padding:4px 6px;text-align:left;white-space:normal}
+#obozy button i{flex:none;width:12px;height:12px;border-radius:3px}
+#obozy button small{margin-left:auto;color:var(--mut)}
+#info{right:10px;top:62px;width:240px;display:none}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0}
+#info dt{color:var(--mut)}#info dd{margin:0}
+#info .r{display:flex;gap:6px;margin-top:10px}
+#stopka{position:absolute;right:8px;bottom:6px;z-index:15;font-size:11px;color:#344054;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 8px;max-width:calc(100% - 16px)}
+#spacerHUD{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:16;display:none;align-items:center;gap:10px;background:rgba(31,41,55,.92);color:#fff;border-radius:999px;padding:6px 8px 6px 16px}
+#spacerHUD button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px}
+#pad{position:absolute;left:16px;bottom:70px;z-index:16;display:none;grid-template-columns:repeat(3,48px);gap:6px}
+#pad button{width:48px;height:48px;border-radius:12px;font-size:18px;padding:0;background:rgba(255,255,255,.9)}
+#ladowanie{position:absolute;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#475467;text-align:center;padding:20px}
+.sp{width:28px;height:28px;border:3px solid #e1e4e8;border-top-color:var(--acc);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.etk{font:600 12px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;pointer-events:none}
+.etk.oboz{font-size:14px;padding:2px 8px;border-radius:6px;text-shadow:none;color:#fff}
+.etk.nm{font-weight:500;font-size:11px}
+body.spacer #obozy,body.spacer #info{display:none!important}
+@media (max-width:720px){#obozy{top:auto;bottom:34px;max-height:30%;width:180px}#info{top:auto;bottom:34px;width:calc(100% - 210px)}#top input[type=range]{width:80px}}
+@media (prefers-reduced-motion:reduce){.sp{animation:none}}
+</style>
+</head>
+<body>
+<div id="ladowanie"><div class="sp"></div><div id="ldt">Wczytuję widok 3D…</div></div>
+<div id="scena"></div>
+<div id="top">
+  <b>Widok 3D obozu</b>
+  <div class="seg" role="group" aria-label="Rodzaj widoku">
+    <button id="v2d">Plan 2D</button><button id="v3d" class="on">3D</button><button id="vsp">Spacer</button>
+  </div>
+  <label title="Przewyższenie rzeźby terenu (1 = rzeczywiste)">Rzeźba ×<span id="przv">1,5</span><input id="przew" type="range" min="1" max="3" step="0.25" value="1.5"></label>
+  <label><input id="opNazwy" type="checkbox" checked>Podpisy</label>
+  <label><input id="opOdc" type="checkbox" checked>Odciągi</label>
+  <button id="wroc" hidden>Wróć do planu</button>
+</div>
+<div id="obozy" class="pan"><h2>Obozy</h2><div id="lista"></div></div>
+<div id="info" class="pan"><h2 id="infoT"></h2><dl id="infoD"></dl><div class="r"><button id="infoSp">Wejdź tutaj</button><button id="infoX">Zamknij</button></div></div>
+<div id="spacerHUD"><span id="spT">WASD lub strzałki – ruch, przeciągnij – rozglądanie, Shift – bieg</span><button id="spX">Wyjdź (Esc)</button></div>
+<div id="pad"><span></span><button data-k="f" aria-label="Naprzód">▲</button><span></span><button data-k="l" aria-label="W lewo">◀</button><button data-k="b" aria-label="Wstecz">▼</button><button data-k="r" aria-label="W prawo">▶</button></div>
+<div id="stopka">Zdjęcie: Esri World Imagery · Teren: Copernicus GLO-30 (szacunek, ±3 m) · Modele namiotów: Lagerplaner</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
