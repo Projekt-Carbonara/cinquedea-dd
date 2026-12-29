@@ -5,7 +5,8 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const KM = Math.PI / 180 * 6371008.8;
-  const KLUCZ = 'planer3d.stan.v1';
+  const KLUCZ = 'planer3d.stan.v1';                 // stary zapis (jeden plan) – przenoszony na listę planów
+  const KP = 'planer3d.plany', KA = 'planer3d.aktywny', KPL = (i) => 'planer3d.plan.' + i;
   const KOLORY = ['#e8453c', '#f4b400', '#0f9d58', '#ab47bc', '#00acc1', '#ff7043', '#5c6bc0', '#9e9d24', '#ec407a', '#8d6e63'];
   // Rodzaje namiotów: kształt, domyślne wymiary (w – szerokość/średnica, h – długość), odciągi, kolor na planie.
   const TT = {
@@ -61,10 +62,22 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- stan ----------
-  function pusty() { return { v: 1, nazwa: 'Mój obóz', own: '', camps: [], tents: [], ents: [], pths: [], teren: { areas: [], pois: [] }, widok: null }; }
-  function wczytajStan(demo) {
-    try { const s = JSON.parse(localStorage.getItem(KLUCZ)); if (s && s.v === 1) return s; } catch (e) { /* brak */ }
-    return demo ? JSON.parse(JSON.stringify(Object.assign(pusty(), demo, { demo: false, nazwa: 'Przykładowy plan' }))) : pusty();
+  function pusty(nazwa) { return { v: 1, nazwa: nazwa || 'Nowy plan', own: '', camps: [], tents: [], ents: [], pths: [], teren: { areas: [], pois: [] }, drzewa: [], widok: null }; }
+  const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  let plany = [], aktywny = '', DEMO = null;
+  function wczytajStan() {
+    plany = lsGet(KP) || [];
+    const stary = lsGet(KLUCZ);
+    if (stary && stary.v === 1) {
+      const i0 = id('pl'); stary.nazwa = stary.nazwa && stary.nazwa !== 'Mój obóz' ? stary.nazwa : 'Mój plan';
+      try { lsSet(KPL(i0), stary); plany.push({ id: i0, nazwa: stary.nazwa }); lsSet(KP, plany); lsSet(KA, i0); localStorage.removeItem(KLUCZ); } catch (e) { /* brak miejsca */ }
+    }
+    aktywny = lsGet(KA);
+    let st = plany.some((p) => p.id === aktywny) ? lsGet(KPL(aktywny)) : null;
+    if (!st && plany[0]) { aktywny = plany[0].id; st = lsGet(KPL(aktywny)); }
+    if (!st) { st = pusty(); aktywny = id('pl'); plany = plany.filter((p) => lsGet(KPL(p.id))); plany.push({ id: aktywny, nazwa: st.nazwa }); }
+    return st;
   }
   function uzupelnij() {
     S.teren = S.teren || { areas: [], pois: [] }; S.teren.areas = S.teren.areas || []; S.teren.pois = S.teren.pois || [];
@@ -72,20 +85,63 @@
     S.camps.forEach((c, i) => { if (!c.kol) c.kol = KOLORY[i % KOLORY.length]; c.granice = c.granice || { pts: [], closed: false }; });
     [S.tents, S.ents, S.pths, S.teren.areas, S.teren.pois].forEach((L) => L.forEach((o) => { if (!o.id) o.id = id('x'); }));
     S.tents.forEach((t) => { if (!t.c) t.c = '_teren'; });
+    S.drzewa = Array.isArray(S.drzewa) ? S.drzewa.filter((d) => Array.isArray(d) && isFinite(d[0]) && isFinite(d[1])) : [];
   }
   let zapisT = null;
-  function zapisz() {
-    clearTimeout(zapisT);
-    zapisT = setTimeout(() => { try { localStorage.setItem(KLUCZ, JSON.stringify(S)); $('stan').textContent = 'Zapisano w przeglądarce'; } catch (e) { $('stan').textContent = 'Nie udało się zapisać w przeglądarce – zapisz plik'; } }, 400);
+  function zapiszTeraz() {
+    clearTimeout(zapisT); zapisT = null;
+    try {
+      lsSet(KPL(aktywny), S);
+      const p = plany.find((x) => x.id === aktywny); if (p) p.nazwa = S.nazwa; else plany.push({ id: aktywny, nazwa: S.nazwa });
+      lsSet(KP, plany); lsSet(KA, aktywny);
+      $('stan').textContent = 'Zapisano w przeglądarce';
+    } catch (e) { $('stan').textContent = 'Nie udało się zapisać w przeglądarce – zapisz plik'; }
+  }
+  function zapisz() { clearTimeout(zapisT); zapisT = setTimeout(zapiszTeraz, 400); }
+  // Lista planów w tej przeglądarce
+  function listaPlanow() {
+    const sel = $('plany'); sel.textContent = '';
+    plany.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.nazwa || 'Plan'; sel.appendChild(o); });
+    sel.value = aktywny;
+  }
+  function otworzPlan(st, nowyId) {
+    if (zapisT) zapiszTeraz();
+    if (nowyId) { aktywny = nowyId; plany.push({ id: nowyId, nazwa: st.nazwa }); }
+    S = st; uzupelnij(); historia.length = 0; wybor = null; AC = (S.camps[0] || {}).id || ''; ustawNarzedzie(null);
+    zapiszTeraz(); listaPlanow(); rysujDrzewa(); zmieniono();
+    if (S.widok) map.setView([S.widok.lat, S.widok.lng], S.widok.z); else dopasuj();
+  }
+  function nowyPlan() {
+    const n = (prompt('Nazwa nowego planu:', 'Plan ' + (plany.length + 1)) || '').trim(); if (!n) return;
+    const st = pusty(n.slice(0, 60)), c = map.getCenter(); st.widok = { lat: c.lat, lng: c.lng, z: map.getZoom() };
+    otworzPlan(st, id('pl'));
+    alertuj('Nowy, pusty plan. Znajdź miejsce wyszukiwarką, potem „+ Nowy obóz”.', 6000);
+  }
+  function przyklad() {
+    if (!DEMO) return;
+    const st = JSON.parse(JSON.stringify(Object.assign(pusty('Przykład (dane testowe)'), DEMO, { demo: false, nazwa: 'Przykład (dane testowe)', widok: null })));
+    otworzPlan(st, id('pl'));
+  }
+  function zmienNazwe() {
+    const n = (prompt('Nazwa planu:', S.nazwa) || '').trim(); if (!n) return;
+    S.nazwa = n.slice(0, 60); zapiszTeraz(); listaPlanow();
+  }
+  function usunPlan() {
+    if (!confirm('Usunąć plan „' + S.nazwa + '” z tej przeglądarki? Jeśli chcesz go zachować, najpierw użyj „Zapisz plik”.')) return;
+    clearTimeout(zapisT); zapisT = null;
+    localStorage.removeItem(KPL(aktywny)); plany = plany.filter((p) => p.id !== aktywny); lsSet(KP, plany);
+    const nast = plany[0] && lsGet(KPL(plany[0].id));
+    if (nast) { aktywny = plany[0].id; otworzPlan(nast); } else { const st = pusty(), c = map.getCenter(); st.widok = { lat: c.lat, lng: c.lng, z: map.getZoom() }; otworzPlan(st, id('pl')); }
   }
   function zmiana() { historia.push(JSON.stringify(S)); if (historia.length > 60) historia.shift(); }
   function zmieniono() { rysuj(); panel(); zapisz(); }
-  function cofnij() { const s = historia.pop(); if (!s) return; S = JSON.parse(s); wybor = null; zmieniono(); }
+  function cofnij() { const s = historia.pop(); if (!s) return; S = JSON.parse(s); wybor = null; rysujDrzewa(); zmieniono(); }
   function oboz(cid) { return S.camps.find((c) => c.id === cid); }
 
   // ---------- mapa ----------
   function init(demo) {
-    S = wczytajStan(demo); uzupelnij();
+    DEMO = demo || null;
+    S = wczytajStan(); uzupelnij();
     AC = (S.camps[0] || {}).id || '';
     const w = S.widok || START;
     map = L.map('mapa', { zoomControl: true, maxZoom: 22, doubleClickZoom: false }).setView([w.lat, w.lng], w.z);
@@ -96,15 +152,19 @@
     warstwy['Zdjęcie satelitarne'].addTo(map);
     L.control.layers(warstwy, null, { position: 'topright' }).addTo(map);
     L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+    drzewaW = L.layerGroup().addTo(map);
     grupa = L.layerGroup().addTo(map);
     map.on('moveend', () => { const c = map.getCenter(); S.widok = { lat: c.lat, lng: c.lng, z: map.getZoom() }; zapisz(); });
     map.on('click', klikMapy);
     const skala = () => map.getContainer().classList.toggle('daleko', map.getZoom() < 19);
-    map.on('zoomend', () => { skala(); rysuj(); }); skala();
+    map.on('zoomend', () => { skala(); rysuj(); rysujDrzewa(); }); skala();
+    map.on('mousedown', (e) => { if (narzedzie === 'gumka') { gumkaOn = true; zmiana(); gumuj(e.latlng); } });
+    map.on('mousemove', (e) => { if (narzedzie === 'gumka' && gumkaOn) gumuj(e.latlng); });
+    map.on('mouseup', () => { if (gumkaOn) { gumkaOn = false; zmieniono(); } });
     map.on('dblclick', () => { if (narzedzie === 'granice' || narzedzie === 'sciezka' || narzedzie === 'strefa') zakoncz(); });
     map.on('mousemove', (e) => { if (tmp.length && (narzedzie === 'granice' || narzedzie === 'sciezka' || narzedzie === 'strefa')) podglad(e.latlng); });
     wire();
-    rysuj(); panel();
+    listaPlanow(); rysujDrzewa(); rysuj(); panel(); zapiszTeraz();
     if (!S.widok) dopasuj();
   }
 
@@ -139,13 +199,14 @@
         m.on('contextmenu', () => { if (g.pts.length > 3) { zmiana(); g.pts.splice(i, 1); zmieniono(); } });
       });
     });
-    const kolizje = sprawdzKolizje();
+    const kolizje = sprawdzKolizje(), podDrz = podDrzewami();
     S.tents.forEach((t) => {
       const tt = TT[t.type] || TT.inne, wyb = wybor && wybor.k === 'namiot' && wybor.id === t.id;
       if (t.guy) L.polygon(strefa(t), { color: tt.c, weight: 1, dashArray: '3 4', fill: false, interactive: false }).addTo(grupa);
       const B = przedsionek(t, 0);
       if (B) L.polygon(B.map((p) => tll(t, p)), { color: tt.c, weight: 1, fillOpacity: 0.25, interactive: false }).addTo(grupa);
-      const o = L.polygon(obrys(t), { color: kolizje.has(t.id) ? '#d92d20' : (wyb ? '#1a73e8' : '#344054'), weight: wyb || kolizje.has(t.id) ? 3 : 1.5, fillColor: tt.c, fillOpacity: 0.75 }).addTo(grupa);
+      const zle = kolizje.has(t.id) || podDrz.has(t.id);
+      const o = L.polygon(obrys(t), { color: kolizje.has(t.id) ? '#d92d20' : podDrz.has(t.id) ? '#f79009' : (wyb ? '#1a73e8' : '#344054'), weight: wyb || zle ? 3 : 1.5, fillColor: tt.c, fillOpacity: 0.75 }).addTo(grupa);
       o.on('click', ed(() => wybierz({ k: 'namiot', id: t.id })));
       const srodek = L.marker([t.lat, t.lng], { draggable: true, icon: L.divIcon({ className: 'tlab', html: '<span>' + esc(t.name || tt.n) + '</span>', iconSize: [0, 0] }) }).addTo(grupa);
       srodek.on('click', ed(() => wybierz({ k: 'namiot', id: t.id })));
@@ -190,16 +251,19 @@
     narzedzie = n; tmp = []; if (tmpWarstwa) { map.removeLayer(tmpWarstwa); tmpWarstwa = null; }
     document.querySelectorAll('#bok button[data-n]').forEach((b) => b.classList.toggle('on', !!n && b.dataset.n === n && (!b.dataset.t || b.dataset.t === dane)));
     map.getContainer().style.cursor = n ? 'crosshair' : '';
+    if (n === 'gumka') map.dragging.disable(); else map.dragging.enable();
     narzedzie_dane = dane || null;
-    const pod = { granice: 'Klikaj narożniki granicy obozu. Dwuklik lub „Gotowe” kończy.', namiot: 'Kliknij na mapie, gdzie postawić namiot.', brama: 'Kliknij miejsce wejścia do obozu.', sciezka: 'Klikaj punkty ścieżki. Dwuklik lub „Gotowe” kończy.', punkt: 'Kliknij miejsce na mapie.', strefa: 'Klikaj narożniki strefy (parking, strefa organizatorów…). Dwuklik lub „Gotowe” kończy.' };
+    const pod = { granice: 'Klikaj narożniki granicy obozu. Dwuklik lub „Gotowe” kończy.', namiot: 'Kliknij na mapie, gdzie postawić namiot.', brama: 'Kliknij miejsce wejścia do obozu.', sciezka: 'Klikaj punkty ścieżki. Dwuklik lub „Gotowe” kończy.', punkt: 'Kliknij miejsce na mapie.', strefa: 'Klikaj narożniki strefy (parking, strefa organizatorów…). Dwuklik lub „Gotowe” kończy.', drzewo: 'Klikaj, gdzie stoją drzewa. „Gotowe” kończy.', gumka: 'Przeciągaj po mapie, żeby usuwać drzewa. „Gotowe” kończy.' };
     $('podp').textContent = n ? pod[n] : ''; $('podpBox').style.display = n ? 'flex' : 'none';
-    $('podpOk').style.display = n === 'granice' || n === 'sciezka' || n === 'strefa' ? '' : 'none';
+    $('podpOk').style.display = ['granice', 'sciezka', 'strefa', 'drzewo', 'gumka'].includes(n) ? '' : 'none';
   }
   let narzedzie_dane = null;
   function klikMapy(e) {
     const q = [e.latlng.lat, e.latlng.lng];
     if (!narzedzie) { if (wybor) wybierz(null); return; }
     if (narzedzie === 'granice' || narzedzie === 'sciezka' || narzedzie === 'strefa') { tmp.push(q); podglad(); return; }
+    if (narzedzie === 'gumka') return;
+    if (narzedzie === 'drzewo') { zmiana(); S.drzewa.push([+q[0].toFixed(7), +q[1].toFixed(7), 2.5, 1]); rysujDrzewa(); rysuj(); panel(); zapisz(); return; }
     zmiana();
     if (narzedzie === 'namiot') {
       const ty = narzedzie_dane || 'pav', tt = TT[ty], n = S.tents.filter((t) => t.type === ty).length + 1;
@@ -221,6 +285,7 @@
     tmpWarstwa = L.polyline(pts, { color: '#ffeb3b', weight: 3, dashArray: '6 4', interactive: false }).addTo(map);
   }
   function zakoncz() {
+    if (narzedzie === 'drzewo' || narzedzie === 'gumka') { ustawNarzedzie(null); zmieniono(); return; }
     if (narzedzie === 'granice' && tmp.length >= 3) {
       zmiana(); const c = oboz(AC); c.granice = { pts: tmp.slice(), closed: true };
       S.tents.forEach((t) => { if (t.c === '_teren' && wObozie([t.lat, t.lng]) === c.id) t.c = c.id; });
@@ -234,7 +299,123 @@
     }
     ustawNarzedzie(null); zmieniono();
   }
-  function alertuj(t) { $('stan').textContent = t; $('stan').classList.add('zle'); setTimeout(() => $('stan').classList.remove('zle'), 3000); }
+  function alertuj(t, ms) { $('stan').textContent = t; $('stan').classList.add('zle'); setTimeout(() => $('stan').classList.remove('zle'), ms || 3000); }
+
+  // ---------- drzewa ----------
+  // Drzewo: [lat, lng, promień korony w m, rodzaj: 1 – iglaste, 0 – liściaste]. Wykryte ze zdjęcia albo dodane ręcznie.
+  let drzewaW = null, gumkaOn = false, gumkaRaf = 0;
+  const rend = L.canvas({ padding: 0.3 });
+  function rysujDrzewa() {
+    if (!drzewaW) return;
+    drzewaW.clearLayers();
+    $('drzN') && ($('drzN').textContent = S.drzewa.length ? 'Drzew na planie: ' + S.drzewa.length + '.' : 'Brak drzew na planie.');
+    if (!$('pokDrz').checked || map.getZoom() < 16) return;
+    const b = map.getBounds().pad(0.3);
+    S.drzewa.forEach((d) => {
+      if (!b.contains([d[0], d[1]])) return;
+      L.circle([d[0], d[1]], { radius: d[2], renderer: rend, interactive: false, color: d[3] ? '#0b3d12' : '#3f5a12', weight: 1, fillColor: d[3] ? '#2e7d32' : '#8bc34a', fillOpacity: 0.45 }).addTo(drzewaW);
+    });
+  }
+  function gumuj(ll) {
+    const R = Math.max(2.5, 14 / Math.max(1, metryPx(1))), co = Math.cos(ll.lat * Math.PI / 180);
+    const n0 = S.drzewa.length;
+    S.drzewa = S.drzewa.filter((d) => Math.hypot((d[0] - ll.lat) * KM, (d[1] - ll.lng) * KM * co) > R + d[2] * 0.5);
+    if (S.drzewa.length !== n0 && !gumkaRaf) gumkaRaf = requestAnimationFrame(() => { gumkaRaf = 0; rysujDrzewa(); });
+  }
+  function podDrzewami() {
+    const zle = new Set(); if (!S.drzewa.length) return zle;
+    S.tents.forEach((t) => {
+      const co = Math.cos(t.lat * Math.PI / 180), R = Math.max(+t.w || 3, +t.h || 3) / 2 + 4;
+      const blisko = S.drzewa.filter((d) => Math.abs(d[0] - t.lat) * KM < R + d[2] && Math.abs(d[1] - t.lng) * KM * co < R + d[2]);
+      if (!blisko.length) return;
+      for (const d of blisko) {
+        const P = sloc(t.shape, t.w, t.h, (t.guy ? (t.gd > 0 ? t.gd : 1) : 0) + d[2] * 0.6).map((p) => tll(t, p)).map((p) => [p[1], p[0]]);
+        if (wPoli([d[1], d[0]], P)) { zle.add(t.id); break; }
+      }
+    });
+    return zle;
+  }
+  const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  function merc(lat, lng, z) { const n = 2 ** z; return [(lng + 180) / 360 * n, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n]; }
+  function odmerc(x, y, z) { const n = 2 ** z; return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI, x / n * 360 - 180]; }
+  function obraz(url) { return new Promise((ok, zle) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = zle; im.src = url; }); }
+  // Wykrywanie koron drzew na zdjęciu: piksele ciemniejsze i bardziej zielone niż otoczenie, wygładzone,
+  // potem jedno drzewo na każde pole ok. 4×4 m, które w większości jest koroną. To szacunek – do poprawienia ręcznie.
+  async function wykryjDrzewa() {
+    const c = map.getCenter(), co = Math.cos(c.lat * Math.PI / 180), b = map.getBounds();
+    const s = Math.max(b.getSouth(), c.lat - 250 / KM), n = Math.min(b.getNorth(), c.lat + 250 / KM);
+    const w = Math.max(b.getWest(), c.lng - 250 / (KM * co)), e = Math.min(b.getEast(), c.lng + 250 / (KM * co));
+    if (map.getZoom() < 16) { alertuj('Przybliż mapę do terenu obozu (najwyżej ok. 500 × 500 m).', 5000); return; }
+    const z = 18, a = merc(n, w, z), bb = merc(s, e, z);
+    const x0 = Math.floor(a[0]), y0 = Math.floor(a[1]), x1 = Math.floor(bb[0]), y1 = Math.floor(bb[1]);
+    const W = (x1 - x0 + 1) * 256, H = (y1 - y0 + 1) * 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    const btn = $('wykryj'); btn.disabled = true; const t0 = btn.textContent;
+    const lista = []; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) lista.push([x, y]);
+    let gotowe = 0, bledy = 0;
+    const kol = lista.slice();
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (kol.length) {
+        const [x, y] = kol.shift();
+        try { cx.drawImage(await obraz(SAT.replace('{z}', z).replace('{x}', x).replace('{y}', y)), (x - x0) * 256, (y - y0) * 256); } catch (er) { bledy++; }
+        btn.textContent = 'Pobieram zdjęcie ' + (++gotowe) + '/' + lista.length;
+      }
+    }));
+    btn.textContent = 'Szukam drzew…'; await new Promise((ok) => setTimeout(ok, 30));
+    let px;
+    try { px = cx.getImageData(0, 0, W, H).data; } catch (er) { btn.disabled = false; btn.textContent = t0; alertuj('Przeglądarka nie pozwala odczytać zdjęcia.'); return; }
+    // siatka 1 m
+    const mpp = 156543.03392 * co / 2 ** z, gw = Math.floor(W * mpp), gh = Math.floor(H * mpp);
+    const sL = new Float32Array(gw * gh), sG = new Float32Array(gw * gh), ile = new Float32Array(gw * gh);
+    for (let i = 0; i < H; i++) {
+      const gi = Math.min(gh - 1, Math.floor(i * mpp)) * gw;
+      for (let j = 0; j < W; j++) {
+        const k = (i * W + j) * 4, R = px[k], G = px[k + 1], B = px[k + 2], S3 = R + G + B + 1, g = gi + Math.min(gw - 1, Math.floor(j * mpp));
+        sL[g] += S3 / 3; sG[g] += G / S3; ile[g]++;
+      }
+    }
+    for (let i = 0; i < sL.length; i++) { sL[i] /= ile[i] || 1; sG[i] /= ile[i] || 1; }
+    // tylko obszar widoku do statystyk
+    const pa = merc(n, w, z), pb = merc(s, e, z);
+    const gx0 = Math.max(0, Math.floor((pa[0] - x0) * 256 * mpp)), gy0 = Math.max(0, Math.floor((pa[1] - y0) * 256 * mpp));
+    const gx1 = Math.min(gw - 1, Math.ceil((pb[0] - x0) * 256 * mpp)), gy1 = Math.min(gh - 1, Math.ceil((pb[1] - y0) * 256 * mpp));
+    const pr = []; for (let i = gy0; i <= gy1; i += 2) for (let j = gx0; j <= gx1; j += 2) pr.push(i * gw + j);
+    const med = (A) => { const v = pr.map((k) => A[k]).sort((p, q) => p - q); return v[Math.floor(v.length / 2)] || 0; };
+    const mL = Math.max(20, med(sL)), mG = med(sG);
+    let sc = new Float32Array(gw * gh);
+    for (let i = 0; i < sc.length; i++) {
+      const L1 = sL[i], ciemne = Math.min(1, Math.max(0, (mL * 1.05 - L1) / (mL * 0.5))), ziel = Math.min(1, Math.max(0, (sG[i] - mG + 0.015) / 0.07));
+      sc[i] = (ciemne * 0.65 + ziel * 0.35) * (L1 < 12 ? 0.2 : 1);       // bardzo ciemne: woda lub głęboki cień
+    }
+    const rozmyj = (A) => { // 2 przejścia rozmycia 3×3
+      for (let p = 0; p < 2; p++) {
+        const T = new Float32Array(A.length);
+        for (let i = 0; i < gh; i++) for (let j = 0; j < gw; j++) { let su = 0, m = 0; for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const y = i + di, x = j + dj; if (y >= 0 && y < gh && x >= 0 && x < gw) { su += A[y * gw + x]; m++; } } T[i * gw + j] = su / m; }
+        A = T;
+      }
+      return A;
+    };
+    sc = rozmyj(sc);
+    const prog = 0.62 - (+$('czulosc').value) * 0.24;
+    const nowe = [], B = 4;
+    for (let by = gy0, rz = 0; by <= gy1; by += B, rz++) {
+      for (let bx = gx0 + (rz % 2 ? B / 2 : 0); bx <= gx1; bx += B) {
+        let ileM = 0, best = -1, bk = 0, zi = 0;
+        for (let i = by; i < Math.min(gh, by + B); i++) for (let j = bx; j < Math.min(gw, bx + B); j++) { const k = i * gw + j; if (sc[k] > prog) { ileM++; zi += sG[k]; if (sc[k] > best) { best = sc[k]; bk = k; } } }
+        const pokr = ileM / (B * B);
+        if (pokr < 0.45) continue;
+        const gy = Math.floor(bk / gw), gx = bk % gw;
+        const ll2 = odmerc(x0 + (gx + 0.5) / mpp / 256, y0 + (gy + 0.5) / mpp / 256, z);
+        if (ll2[0] < s || ll2[0] > n || ll2[1] < w || ll2[1] > e) continue;
+        nowe.push([+ll2[0].toFixed(7), +ll2[1].toFixed(7), +(1.4 + 1.3 * pokr).toFixed(1), zi / ileM > mG + 0.035 ? 1 : 0]);
+      }
+    }
+    zmiana();
+    S.drzewa = S.drzewa.filter((d) => d[0] < s || d[0] > n || d[1] < w || d[1] > e).concat(nowe);
+    btn.disabled = false; btn.textContent = t0;
+    rysujDrzewa(); zmieniono();
+    alertuj('Wykryto ' + nowe.length + ' drzew' + (bledy ? ' (część zdjęcia się nie wczytała)' : '') + '. Popraw je gumką albo „+ Drzewo”.', 6000);
+  }
 
   // ---------- panel boczny ----------
   function wybierz(w) {
@@ -256,8 +437,11 @@
       $('obStat').textContent = (P ? 'Powierzchnia: ' + Math.round(P) + ' m² · ' : 'Bez granic · ') + T.length + ' nam. (' + Math.round(pt) + ' m²' + (P ? ', ' + Math.round(pt / P * 100) + '%' : '') + ')';
     } else $('obStat').textContent = 'Dodaj obóz, żeby rysować granice i bramy.';
     const kol = sprawdzKolizje().size;
-    $('kolizje').style.display = kol ? 'block' : 'none';
-    $('kolizje').textContent = kol ? 'Uwaga: ' + kol + ' namiot(y) wchodzą w odciągi innych (czerwony obrys).' : '';
+    const pd = podDrzewami().size, uw = [];
+    if (kol) uw.push(kol + ' namiot(y) wchodzą w odciągi innych (czerwony obrys).');
+    if (pd) uw.push(pd + ' namiot(y) stoją pod drzewami lub odciągi trafiają w drzewo (pomarańczowy obrys).');
+    $('kolizje').style.display = uw.length ? 'block' : 'none';
+    $('kolizje').textContent = uw.length ? 'Uwaga: ' + uw.join(' ') : '';
     // edycja wybranego
     const E = $('edycja'); E.textContent = '';
     if (!wybor) { E.style.display = 'none'; return; }
@@ -356,8 +540,9 @@
     r.onload = () => {
       try {
         const d = JSON.parse(r.result); if (!d || !Array.isArray(d.tents) && !Array.isArray(d.camps)) throw new Error('to nie jest plan obozu');
-        zmiana(); S = Object.assign(pusty(), d, { v: 1, demo: false }); uzupelnij();
-        AC = (S.camps[0] || {}).id || ''; wybor = null; zmieniono(); dopasuj();
+        const st = Object.assign(pusty(), d, { v: 1, demo: false, widok: null });
+        st.nazwa = (d.nazwa || f.name.replace(/\.json$/i, '')).slice(0, 60);
+        otworzPlan(st, id('pl'));
       } catch (e) { alertuj('Nie udało się wczytać pliku: ' + e.message); }
     };
     r.readAsText(f);
@@ -399,7 +584,16 @@
     $('zapiszPlik').onclick = pobierzPlik;
     $('wczytaj').onclick = () => $('plik').click();
     $('plik').onchange = function () { if (this.files[0]) wczytajPlik(this.files[0]); this.value = ''; };
-    $('nowy').onclick = () => { if (confirm('Zacząć nowy, pusty plan? Obecny zostanie usunięty z przeglądarki (zapisz go wcześniej do pliku).')) { zmiana(); const w = S.widok; S = pusty(); S.widok = w; AC = ''; wybor = null; zmieniono(); } };
+    $('nowy').onclick = nowyPlan;
+    $('plany').onchange = function () { const st = lsGet(KPL(this.value)); if (st) { zapiszTeraz(); aktywny = this.value; otworzPlan(st); } };
+    $('nazwaPl').onclick = zmienNazwe;
+    $('usunPl').onclick = usunPlan;
+    $('przyklad').onclick = przyklad; $('przyklad').hidden = !DEMO;
+    $('wykryj').onclick = () => wykryjDrzewa().catch((er) => { $('wykryj').disabled = false; $('wykryj').textContent = 'Wykryj drzewa ze zdjęcia'; alertuj('Nie udało się wykryć drzew: ' + er.message); });
+    $('drzewo').onclick = () => ustawNarzedzie('drzewo');
+    $('gumka').onclick = () => ustawNarzedzie('gumka');
+    $('pokDrz').onchange = rysujDrzewa;
+    $('usunDrz').onclick = () => { if (S.drzewa.length && confirm('Usunąć wszystkie drzewa z planu?')) { zmiana(); S.drzewa = []; rysujDrzewa(); zmieniono(); } };
     $('dopasuj').onclick = dopasuj;
     addEventListener('keydown', (e) => {
       if (document.body.classList.contains('plan') === false) return;

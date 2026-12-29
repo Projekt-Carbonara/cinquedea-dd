@@ -15,7 +15,9 @@ Samodzielny planer obozu na zdjęciu satelitarnym z widokiem 3D i spacerem.
 Widok 3D otwiera się na tym fragmencie, który był widoczny na planie. Klik w namiot pokazuje jego dane
 („Edytuj” wraca do planu), dwuklik w teren zaczyna spacer.
 
-Na start ładuje się przykładowy plan (`demo.json`, dane testowe); „Nowy plan” go czyści.
+Na start jest pusty plan. W przeglądarce można trzymać wiele planów (lista „Plan”: nowy, zmiana nazwy, usuwanie); przykład z danych testowych (`demo.json`) otwiera się przyciskiem.
+
+**Drzewa**: „Wykryj drzewa ze zdjęcia” szuka koron na widocznym fragmencie zdjęcia (ciemniejsze i bardziej zielone od otoczenia piksele, jedno drzewo na pole ok. 4×4 m). To szacunek, więc są gumka i „+ Drzewo” do poprawek. Namioty pod drzewami (razem z odciągami) mają pomarańczowy obrys. W 3D drzewa stoją jako proste modele, wysokość szacowana z szerokości korony.
 
 Format pliku jest ten sam co dane z Planera terenu w Arkuszach. W Arkuszach strona otwiera się też jako sam
 podgląd 3D z przycisku „Widok 3D” w oknie mapy (`?osadzony=1`, dane przez `postMessage`, typ `w3d-dane`);

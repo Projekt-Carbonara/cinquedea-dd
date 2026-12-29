@@ -84,6 +84,7 @@ button.del{color:#b42318;border-color:#fda29b}
 #podpBox{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:800;display:none;align-items:center;gap:8px;background:#1f2937;color:#fff;border-radius:10px;padding:6px 6px 6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:calc(100% - 20px)}
 #podpBox button{height:28px;border:0}
 #podpOk{background:var(--acc);color:#fff;font-weight:600}
+#podpX{background:rgba(255,255,255,.18);color:#fff}
 #stan{color:var(--mut);font-size:12px}
 #stan.zle{color:#b42318;font-weight:600}
 #szukaj{height:32px;border:1px solid #cbd2d9;border-radius:8px;padding:0 8px;width:200px}
@@ -110,17 +111,22 @@ button.del{color:#b42318;border-color:#fda29b}
     <button id="vpl">Plan (edycja)</button><button id="v3d" class="on">3D</button><button id="v2d">Z góry</button><button id="vsp">Spacer</button>
   </div>
   <span class="pp" style="gap:6px;align-items:center"><input id="szukaj" type="search" placeholder="Szukaj miejsca lub 50.403, 19.410" aria-label="Szukaj miejsca"><button id="szukajB">Szukaj</button></span>
-  <span class="pp" style="gap:6px;align-items:center"><button id="cofnij" title="Ctrl+Z">Cofnij</button><button id="zapiszPlik" title="Pobierz plan jako plik .json">Zapisz plik</button><button id="wczytaj">Wczytaj plik</button><button id="nowy">Nowy plan</button><input id="plik" type="file" accept=".json,application/json" hidden></span>
+  <span class="pp" style="gap:6px;align-items:center"><button id="cofnij" title="Ctrl+Z">Cofnij</button><button id="zapiszPlik" title="Pobierz plan jako plik .json">Zapisz plik</button><button id="wczytaj">Wczytaj plik</button><input id="plik" type="file" accept=".json,application/json" hidden></span>
   <span class="pp" id="stan"></span>
   <label class="p3" title="Przewyższenie rzeźby terenu (1 = rzeczywiste)">Rzeźba ×<span id="przv">1,5</span><input id="przew" type="range" min="1" max="3" step="0.25" value="1.5"></label>
   <label class="p3"><input id="opNazwy" type="checkbox" checked>Podpisy</label>
   <label class="p3"><input id="opOdc" type="checkbox" checked>Odciągi</label>
+  <label class="p3"><input id="opDrz" type="checkbox" checked>Drzewa</label>
   <button id="wroc" hidden>Wróć do planu</button>
 </div>
 <div id="obozy" class="pan"><h2>Obozy</h2><div id="lista"></div></div>
 <div id="info" class="pan"><h2 id="infoT"></h2><dl id="infoD"></dl><div class="r"><button id="infoSp">Wejdź tutaj</button><button id="infoEd" class="pe">Edytuj</button><button id="infoX">Zamknij</button></div></div>
 <div id="plan">
   <div id="bok">
+    <h2>Plan</h2>
+    <select id="plany" aria-label="Twoje plany"></select>
+    <div class="r"><button id="nowy">+ Nowy plan</button><button id="nazwaPl">Zmień nazwę</button><button id="usunPl" class="del">Usuń</button></div>
+    <button id="przyklad">Otwórz przykładowy plan</button>
     <h2>Obóz</h2>
     <select id="oboz" aria-label="Obóz"></select>
     <div class="r"><button id="nowyOb">+ Nowy obóz</button><button id="gran" data-n="granice">Rysuj granice</button><button id="brama" data-n="brama">Brama</button></div>
@@ -133,6 +139,12 @@ button.del{color:#b42318;border-color:#fda29b}
     <h2>Ścieżki i teren</h2>
     <div class="r"><button id="sciezka" data-n="sciezka">Ścieżka</button><label style="display:flex;align-items:center;gap:4px;color:#475467">szer.<input id="sciezkaW" type="number" value="1" min="0.5" step="0.5" style="width:64px"> m</label></div>
     <button id="strefa" data-n="strefa">Strefa (parking, organizatorzy…)</button>
+    <h2>Drzewa</h2>
+    <button id="wykryj">Wykryj drzewa ze zdjęcia</button>
+    <label style="display:flex;align-items:center;gap:8px;color:#475467">Czułość<input id="czulosc" type="range" min="0" max="1" step="0.05" value="0.5" style="flex:1"></label>
+    <div class="r"><button id="drzewo" data-n="drzewo">+ Drzewo</button><button id="gumka" data-n="gumka">Gumka</button><button id="usunDrz" class="del">Usuń wszystkie</button></div>
+    <label style="display:flex;align-items:center;gap:6px;color:#475467"><input id="pokDrz" type="checkbox" checked style="width:16px;height:16px">Pokaż drzewa na planie</label>
+    <small><span id="drzN"></span> Wykrywanie działa na widocznym fragmencie mapy (do ok. 500 × 500 m). To szacunek ze zdjęcia: popraw gumką i „+ Drzewo”.</small>
     <h2>Punkty</h2>
     <div id="punkty"></div>
     <h2>Widok</h2>

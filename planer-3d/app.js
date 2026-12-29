@@ -79,8 +79,8 @@ sterowanie.minDistance = 4;
 sterowanie.maxDistance = 1400;
 sterowanie.screenSpacePanning = false;
 
-const grupaTeren = new THREE.Group(), grupaObiekty = new THREE.Group(), grupaEtykiety = new THREE.Group();
-scena.add(grupaTeren, grupaObiekty, grupaEtykiety);
+const grupaTeren = new THREE.Group(), grupaObiekty = new THREE.Group(), grupaEtykiety = new THREE.Group(), grupaDrzewa = new THREE.Group();
+scena.add(grupaTeren, grupaObiekty, grupaEtykiety, grupaDrzewa);
 let terenMesh = null, spodMesh = null;
 const loader = new GLTFLoader();
 const modele = {};
@@ -148,6 +148,7 @@ function normalizuj(d) {
   out.ents = (d.ents || []).filter((e) => isFinite(e.lat));
   out.pths = (d.pths || []).filter((p) => p.pts && p.pts.length > 1);
   if (d.teren) out.teren = { areas: d.teren.areas || [], pois: d.teren.pois || [] };
+  out.drzewa = (d.drzewa || []).filter((t) => Array.isArray(t) && isFinite(t[0]) && isFinite(t[1]));
   return out;
 }
 function wszystkiePunkty(d) {
@@ -346,10 +347,41 @@ async function zbudujObiekty() {
     const p = xz(la / a.pts.length, ln / a.pts.length), e = etykieta(a.name, 'oboz', a.kind === 'park' ? '#5f6368' : '#8e24aa');
     e.position.set(p.x, wysXZ(p.x, p.z) + 7, p.z); grupaEtykiety.add(e);
   });
+  zbudujDrzewa();
   await Promise.all(zad);
   grupaEtykiety.children.forEach((e) => { e.userData.off = e.position.y - wysXZ(e.position.x, e.position.z); });
   pokazPodpisy();
 }
+// Drzewa z planu (wykryte ze zdjęcia lub dodane ręcznie): pień + korona, wysokość szacowana z szerokości korony.
+const drzGeo = { pien: new THREE.CylinderGeometry(0.14, 0.2, 1, 6).translate(0, 0.5, 0), igl: new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0), lis: new THREE.IcosahedronGeometry(1, 1) };
+const drzMat = { pien: new THREE.MeshLambertMaterial({ color: 0x5b4330 }), igl: new THREE.MeshLambertMaterial({ color: 0x2c4a26 }), lis: new THREE.MeshLambertMaterial({ color: 0x5f7a35 }) };
+function zbudujDrzewa() {
+  grupaDrzewa.clear();
+  const T = D.drzewa; if (!T.length) return;
+  const ig = T.filter((t) => t[3]), li = T.filter((t) => !t[3]);
+  const pnie = new THREE.InstancedMesh(drzGeo.pien, drzMat.pien, T.length);
+  const ki = new THREE.InstancedMesh(drzGeo.igl, drzMat.igl, Math.max(1, ig.length)), kl = new THREE.InstancedMesh(drzGeo.lis, drzMat.lis, Math.max(1, li.length));
+  ki.count = ig.length; kl.count = li.length;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  let a = 0, b = 0;
+  T.forEach((t, i) => {
+    const p = xz(t[0], t[1]), y = wysXZ(p.x, p.z), r = Math.max(0.8, +t[2] || 2);
+    const los = Math.abs(Math.sin(i * 12.9898 + t[0] * 78.233) * 43758.5453) % 1;      // stała „losowość” na drzewo
+    const h = Math.min(20, Math.max(5, r * (t[3] ? 4.2 : 3.2) * (0.85 + 0.3 * los)));
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), los * 6.28);
+    if (t[3]) {
+      m.compose(v.set(p.x, y, p.z), q, sc.set(1, h * 0.35, 1)); pnie.setMatrixAt(i, m);
+      m.compose(v.set(p.x, y + h * 0.22, p.z), q, sc.set(r, h * 0.78, r)); ki.setMatrixAt(a++, m);
+    } else {
+      m.compose(v.set(p.x, y, p.z), q, sc.set(1.3, h * 0.55, 1.3)); pnie.setMatrixAt(i, m);
+      m.compose(v.set(p.x, y + h * 0.62, p.z), q, sc.set(r, h * 0.42, r)); kl.setMatrixAt(b++, m);
+    }
+  });
+  [pnie, ki, kl].forEach((o) => { o.castShadow = true; o.receiveShadow = true; o.instanceMatrix.needsUpdate = true; grupaDrzewa.add(o); });
+  grupaDrzewa.visible = $('opDrz').checked;
+}
+$('opDrz').onchange = () => { grupaDrzewa.visible = $('opDrz').checked; };
+
 // Brama obozu: dwa słupy, belka i proporce w kolorze obozu. Przejście w poprzek kierunku „ang”.
 function brama(e, kol) {
   const g = new THREE.Group(), p = xz(e.lat, e.lng), drewno = new THREE.MeshLambertMaterial({ color: 0x7a5230 });
@@ -532,7 +564,7 @@ $('infoX').onclick = () => info(null);
 $('przew').oninput = function () {
   PRZ = +this.value; $('przv').textContent = String(PRZ).replace('.', ',');
   if (!D) return;
-  zbudujTeren(); przesunObiekty();
+  zbudujTeren(); przesunObiekty(); zbudujDrzewa();
 };
 function przesunObiekty() {
   grupaObiekty.children.forEach((g) => { g.position.y = wysXZ(g.position.x, g.position.z); });
